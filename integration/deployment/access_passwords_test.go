@@ -124,9 +124,20 @@ func TestDashboardAccessPasswords(t *testing.T) {
 	require.NotContains(t, html, "/assets/")
 	csrf := regexp.MustCompile(`name="csrf" value="([^"]+)"`).FindStringSubmatch(html)
 	require.Len(t, csrf, 2)
-	resp, loginBody := request("POST", "/api/v1/login", `{"username":"admin","password":"admin"}`)
-	require.Equal(t, 200, resp.StatusCode)
-	require.Contains(t, loginBody, `"success":true`)
+	login := func() {
+		t.Helper()
+		resp, body := request("POST", "/api/v1/login", `{"username":"admin","password":"admin"}`)
+		require.Equal(t, 200, resp.StatusCode)
+		require.Contains(t, body, `"success":true`)
+	}
+	requireLoggedOut := func() {
+		t.Helper()
+		resp, body := request("GET", "/api/v1/profile", "")
+		require.Equal(t, 200, resp.StatusCode)
+		require.Contains(t, body, "ApiErrorUnauthorized")
+		require.NotContains(t, body, "agent_secret")
+	}
+	login()
 	resp, profile := request("GET", "/api/v1/profile", "")
 	require.Equal(t, 200, resp.StatusCode)
 	require.NotContains(t, profile, "agent_secret")
@@ -139,6 +150,9 @@ func TestDashboardAccessPasswords(t *testing.T) {
 	require.Equal(t, 200, resp.StatusCode)
 	require.Contains(t, html, "/assets/")
 	require.Equal(t, "no-store", resp.Header.Get("Cache-Control"))
+	// Unlocking the gate cannot revive the account session retired by the denied API request.
+	requireLoggedOut()
+	login()
 	resp, profile = request("GET", "/api/v1/profile", "")
 	require.Equal(t, 200, resp.StatusCode)
 	require.Contains(t, profile, "agent_secret")
@@ -205,6 +219,9 @@ func TestDashboardAccessPasswords(t *testing.T) {
 	jar.SetCookies(u, originalCookies)
 	stop()
 	start()
+	// Replaying the old cookies after restart must still require a new account login.
+	requireLoggedOut()
+	login()
 	resp, settings = request("GET", "/api/v1/setting/access-passwords", "")
 	require.Equal(t, 200, resp.StatusCode)
 	require.Contains(t, settings, `"frontend_password_schedule":{"enabled":false,"start":"22:00","end":"07:00"}`)
@@ -217,6 +234,8 @@ func TestDashboardAccessPasswords(t *testing.T) {
 	require.Len(t, csrf, 2)
 	resp, _ = request("POST", "/api/v1/backend-auth", url.Values{"password": {"bad"}, "csrf": {csrf[1]}}.Encode())
 	require.Equal(t, 429, resp.StatusCode)
+	// Exercise the IP ban with a fresh account session so JWT rejection cannot mask it.
+	login()
 	resp, _ = request("GET", "/api/v1/server", "")
 	require.Equal(t, 429, resp.StatusCode)
 	stop()
