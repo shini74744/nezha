@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { loadNetworkChart, loadServerDetailChart, loadServerNetworkSection, loadServerConnectivity, loadServerNetworkInsight, loadBGPTopology } from "@/lib/detail-modules";
 import { monitorQueryOptions } from "@/lib/monitor-query";
 import { connectivityQueryOptions, insightQueryOptions } from "@/lib/detail-result-query";
-import { loginUserQueryOptions } from "@/hooks/use-login-user";
+import { loginUserQueryOptions, useLoginClient } from "@/hooks/use-login-user";
 
 interface SecondaryPanes { connectivity?: boolean; bgp?: boolean; streaming?: boolean }
 function whenIdle(work: () => void) {
@@ -17,6 +17,7 @@ function whenIdle(work: () => void) {
 
 export function usePrimaryDetailPreload(serverId?: number, { connectivity = false, bgp = false, streaming = false }: SecondaryPanes = {}) {
 	const client = useQueryClient();
+	const loginClient = useLoginClient();
 	const warmTab = useCallback(async (tab: string, preload = false) => {
 		if (!serverId || !Number.isSafeInteger(serverId) || serverId < 1) return;
 		if (tab === "Connectivity" && connectivity) {
@@ -27,12 +28,12 @@ export function usePrimaryDetailPreload(serverId?: number, { connectivity = fals
 			if (tab === "BGP") void loadBGPTopology().catch(() => {});
 			// Resolve identity before choosing a cache key: an administrator's
 			// IP-bearing response must never be cached as a guest response.
-			const member = await client.fetchQuery(loginUserQueryOptions()).catch(() => undefined);
+			const member = await loginClient.fetchQuery(loginUserQueryOptions()).catch(() => undefined);
 			if (member === undefined) return; // Unknown identity must not populate the guest cache.
 			const viewer = member?.data?.id || 0;
 			await client.prefetchQuery(insightQueryOptions(serverId, tab === "BGP" ? "bgp" : "streaming", viewer, preload));
 		}
-	}, [client, serverId, connectivity, bgp, streaming]);
+	}, [client, loginClient, serverId, connectivity, bgp, streaming]);
 
 	useEffect(() => {
 		if (!serverId || !Number.isSafeInteger(serverId) || serverId < 1) return;

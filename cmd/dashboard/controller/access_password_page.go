@@ -22,7 +22,11 @@ var accessGlobeRenderer string
 //go:embed mapdata/stellar_field.js
 var accessSkyRenderer string
 
-var accessGlobeScript = accessGlobeRenderer + "\n;" + accessSkyRenderer
+// Also notify open public tabs when the browser navigated directly to the
+// server-rendered gate, without an admin SPA available to publish the event.
+const gateSessionSignal = `if(document.getElementById("browser-session-ended")){try{localStorage.setItem("ddnezha:session-ended",Date.now()+"-"+Math.random())}catch{try{const c=new BroadcastChannel("ddnezha:session-ended");c.postMessage("ended");c.close()}catch{}}}`
+
+var accessGlobeScript = gateSessionSignal + "\n;" + accessGlobeRenderer + "\n;" + accessSkyRenderer
 
 var accessGlobeCSP = func() string {
 	// HTML parsers normalise CRLF before validating the inline script hash.
@@ -89,6 +93,9 @@ func serveAccessPasswordPage(c *gin.Context, page accessPasswordPage, status int
 		backdrop = `<div class="gate-backdrop"><div class="gate-sky" aria-hidden="true"><div class="sky-dust"></div><div class="sky-stars" data-stars="` + accessSkyCatalog + `"></div></div><canvas class="gate-globe" aria-label="光缆地球，可拖动或用方向键旋转"></canvas></div>` +
 			`<template id="globe-data">` + accessGlobeData + `</template>`
 		globeScript = "<script>" + accessGlobeScript + "</script>"
+		if c.GetBool("browserSessionEnded") {
+			globeScript = `<template id="browser-session-ended"></template>` + globeScript
+		}
 		csp += "; img-src 'self'" + accessGlobeCSP
 		mapLegend = `<aside class="map-legend" aria-label="光缆地图图例">
 <span><i class="sea-key"></i>海底光缆</span><span><i class="land-key"></i>陆地光缆</span>

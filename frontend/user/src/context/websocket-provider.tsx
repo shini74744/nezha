@@ -1,5 +1,8 @@
 import type React from "react";
-import { useLoginUser } from "@/hooks/use-login-user";
+import { LoginClientContext, useLoginClient, useLoginUser } from "@/hooks/use-login-user";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { onSessionEnded } from "../../../shared/session-ended";
+import { cancelSessionRenewal, readCookie } from "../../../shared/session-renewal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { NezhaWebsocketResponse } from "@/types/nezha-api";
 import {
@@ -12,6 +15,7 @@ interface WebSocketProviderProps {
 	children: React.ReactNode;
 	authenticated?: boolean;
  viewerId?: number;
+ onSessionClosed?: () => void;
 }
 
 type RawNezhaWebsocketResponse = Omit<
@@ -41,7 +45,29 @@ function normalizeWebSocketResponse(data: unknown): NezhaWebsocketResponse {
 // Share the existing login query; ordinary hiding applies only to anonymous visitors.
 export function AuthenticatedWebSocketProvider(props: Omit<WebSocketProviderProps, "authenticated">) {
  const { isLogin, viewer } = useLoginUser();
- return <WebSocketProvider {...props} authenticated={isLogin} viewerId={viewer} />;
+ const loginClient = useLoginClient();
+ const verifySession = useCallback(() => {
+  void loginClient.invalidateQueries({queryKey: ["login-user"], exact: true});
+ }, [loginClient]);
+ // A new viewer gets a new data cache and socket. Old responses, chart history,
+ // and the guest's earlier "show hidden" choice cannot cross this boundary.
+ const dataClient = useMemo(() => new QueryClient(), [viewer]);
+ useEffect(() => onSessionEnded(() => {
+  const filter = { queryKey: ["login-user"], exact: true };
+  void loginClient.cancelQueries(filter);
+  if (readCookie("nz-jwt")) {
+   // A newer login can win a race with delivery from another tab.
+   void loginClient.invalidateQueries(filter);
+  } else {
+   cancelSessionRenewal();
+   loginClient.setQueryData(filter.queryKey, null);
+  }
+ }), [loginClient]);
+ return <LoginClientContext.Provider value={loginClient}>
+  <QueryClientProvider client={dataClient}>
+   <WebSocketProvider key={viewer} {...props} authenticated={isLogin} viewerId={viewer} onSessionClosed={verifySession} />
+  </QueryClientProvider>
+ </LoginClientContext.Provider>;
 }
 
 export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({
@@ -49,6 +75,7 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({
  children,
  authenticated = false,
  viewerId,
+ onSessionClosed,
 }) => {
 	const [lastData, setLastData] = useState<NezhaWebsocketResponse | null>(null);
 	const [messageHistory, setMessageHistory] = useState<
@@ -119,7 +146,10 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({
     scheduleRetry();
    };
    disconnectStalled.current = disconnected;
-   socket.onclose = disconnected;
+   socket.onclose = event => {
+    if (isCurrent() && event?.code === 4001) onSessionClosed?.();
+    disconnected();
+   };
    socket.onerror = disconnected;
    socket.onmessage = event => {
     if (!isCurrent()) return;
@@ -143,7 +173,7 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({
    isConnecting.current = false;
    scheduleRetry();
   }
- }, [cleanup, url]);
+ }, [cleanup, url, onSessionClosed]);
 
  const reconnect = useCallback(() => {
   if (!active.current) return;

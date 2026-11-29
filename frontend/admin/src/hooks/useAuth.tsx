@@ -1,5 +1,6 @@
 import { cancelSessionRenewal, startSessionRenewal, renewSessionIfNeeded, readCookie, SESSION_EXPIRED_EVENT, type SessionExpiry } from "@/api/session-renewal"
 import { getProfile, login as loginRequest, logout as logoutRequest } from "@/api/user"
+import { announceSessionEnded } from "../../../shared/session-ended"
 import { AuthContextProps } from "@/types"
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -67,7 +68,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             active = false
             authEpoch.current++
             cancelSessionRenewal()
-            if (!backendAccess) document.cookie = "nz-jwt=; Max-Age=0; Path=/; SameSite=Lax"
+            document.cookie = "nz-jwt=; Max-Age=0; Path=/; SameSite=Lax"
+            announceSessionEnded()
             const destination = "/dashboard/login" + (backendAccess === "blocked" ? "" : "?reason=expired")
             // Unmount protected views before the rejected request can render a stale-data toast.
             flushSync(() => {
@@ -188,6 +190,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         }
         if (authEpoch.current !== epoch) return
         document.cookie = "nz-jwt=; Max-Age=0; Path=/; SameSite=Lax"
+        announceSessionEnded()
         setProfile(undefined)
         setLoading(false)
         navigate("/dashboard/login", { replace: true })

@@ -22,9 +22,10 @@ import (
 )
 
 const (
-	jwtClaimUserID = "uid"
-	jwtClaimKeyID  = "keyId"
-	jwtKeyIDBytes  = 32
+	jwtClaimUserID  = "uid"
+	jwtClaimKeyID   = "keyId"
+	jwtKeyIDBytes   = 32
+	endedSessionKey = "endedJWTSession"
 )
 
 func uaHash(c *gin.Context) string {
@@ -146,10 +147,12 @@ func identityHandler() func(c *gin.Context) any {
 			return nil
 		}
 		if sess.RevokedAt != nil {
+			c.Set(endedSessionKey, true)
 			return nil
 		}
 		now := time.Now()
 		if now.After(sess.ExpiresAt) {
+			c.Set(endedSessionKey, true)
 			return nil
 		}
 		if claimUID != sess.UserID {
@@ -371,7 +374,7 @@ func fallbackAuthMiddleware(mw *jwt.GinJWTMiddleware) func(c *gin.Context) {
 			c.Set(mw.IdentityKey, identity)
 		} else {
 			isIpMismatch := c.GetBool(model.CtxKeyIsIPMismatch)
-			if !isIpMismatch {
+			if !isIpMismatch && !c.GetBool(endedSessionKey) {
 				waf.ShowBlockPage(c, model.BlockIP(singleton.DB, realIP, model.WAFBlockReasonTypeBruteForceToken, model.BlockIDToken))
 				return
 			}

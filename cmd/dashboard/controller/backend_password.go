@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	signedjwt "github.com/golang-jwt/jwt/v4"
 	"github.com/nezhahq/nezha/model"
 	"github.com/nezhahq/nezha/service/singleton"
 	"golang.org/x/crypto/bcrypt"
@@ -158,18 +159,56 @@ func checkBackendAccess(c *gin.Context, cfg backendAccessConfig, next string) bo
 		return false
 	}
 	if seconds := row.BannedUntil - time.Now().Unix(); seconds > 0 {
+		if !endDeniedBrowserSession(c, cfg, next) {
+			return false
+		}
 		backendFailure(c, cfg, next, fmt.Sprintf("此 IP 已暂时禁止访问后台，约 %d 分钟后可重试。", (seconds+59)/60), http.StatusTooManyRequests, seconds)
 		return false
 	}
 	if !backendPasswordRequiredAt(cfg, time.Now()) || validBackendCookie(c, cfg) {
 		return true
 	}
+	if !endDeniedBrowserSession(c, cfg, next) {
+		return false
+	}
 	message := ""
-	if c.Request.Method == http.MethodGet && c.Request.URL.Path == "/dashboard/login" && c.Query("reason") == "expired" {
+	if c.GetBool("browserSessionEnded") || (c.Request.Method == http.MethodGet && c.Request.URL.Path == "/dashboard/login" && c.Query("reason") == "expired") {
 		message = "登录已过期，请重新登录。"
 	}
 	backendFailure(c, cfg, next, message, http.StatusForbidden, 0)
 	return false
+}
+
+// HTML navigations do not pass through the JWT middleware. Only a verified
+// browser cookie identifies the session to retire. Other devices keep theirs.
+func endDeniedBrowserSession(c *gin.Context, cfg backendAccessConfig, next string) bool {
+	raw, err := c.Cookie("nz-jwt")
+	if err != nil || raw == "" || cfg.Secret == "" {
+		return true
+	}
+	token, err := signedjwt.Parse(raw, func(*signedjwt.Token) (any, error) {
+		return []byte(cfg.Secret), nil
+	}, signedjwt.WithValidMethods([]string{"HS256"}))
+	if err != nil || !token.Valid {
+		return true
+	}
+	claims := token.Claims.(signedjwt.MapClaims)
+	key, ok := claims[jwtClaimKeyID].(string)
+	if !ok || key == "" {
+		return true
+	}
+	if err := singleton.RevokeJWTSession(key); err != nil {
+		backendFailure(c, cfg, next, "访问验证暂不可用，请稍后再试", http.StatusServiceUnavailable, 5)
+		return false
+	}
+	// The SPA compares cookies to reject stale API responses. Let it clear
+	// its cookie after that check; on a document navigation do it here.
+	if strings.HasPrefix(c.Request.URL.Path, "/dashboard/") {
+		c.SetSameSite(http.SameSiteLaxMode)
+		c.SetCookie("nz-jwt", "", -1, "/", "", accessCookieSecure(c), false)
+		c.Set("browserSessionEnded", true)
+	}
+	return true
 }
 func backendPasswordGate() gin.HandlerFunc {
 	return func(c *gin.Context) {

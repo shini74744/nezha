@@ -9,7 +9,7 @@ import {NativeDescription,NativeGreeting} from "@appearance/site/widgets";
 import { useQuery } from "@tanstack/react-query";
 import { ImageMinus } from "lucide-react";
 import { DateTime } from "luxon";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { ModeToggle } from "@/components/ThemeSwitcher";
@@ -308,14 +308,7 @@ export function RefreshToast() {
 
 function DashboardLink({ hidden = false }: { hidden?: boolean }) {
 	const { t } = useTranslation();
-	const { setNeedReconnect } = useWebSocketContext();
-	const previousLoginState = useRef<boolean | null>(null);
-	const { session, isLogin } = useLoginUser();
- useEffect(() => {
-  if (session === "unknown") return;
-  if (previousLoginState.current !== null && previousLoginState.current !== isLogin) setNeedReconnect(true);
-  previousLoginState.current = isLogin;
- }, [session, isLogin, setNeedReconnect]);
+	const { isLogin } = useLoginUser();
  if (hidden) return null;
 
 	return (

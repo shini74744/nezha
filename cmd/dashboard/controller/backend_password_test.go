@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/gin-gonic/gin"
+	signedjwt "github.com/golang-jwt/jwt/v4"
 	"github.com/nezhahq/nezha/model"
 	"github.com/nezhahq/nezha/pkg/i18n"
 	"github.com/nezhahq/nezha/service/singleton"
@@ -104,6 +105,31 @@ func TestBackendPasswordBanPersistenceAndIsolation(t *testing.T) {
 	require.Equal(t, 200, fw.Code, "backend bans never block frontend password login")
 	require.NoError(t, singleton.DB.Model(&model.BackendAccessAttempt{}).Where("ip = ?", "192.0.2.10").Updates(map[string]any{"banned_until": time.Now().Unix() - 1, "expires_at": time.Now().Unix() - 1}).Error)
 	require.Equal(t, 303, postBackendTest("192.0.2.10", "fixture-backend").Code)
+}
+
+func TestBackendGateEndsOnlyDeniedBrowserSession(t *testing.T) {
+	installBackendTest(t)
+	require.NoError(t, singleton.DB.AutoMigrate(&model.JWTSession{}))
+	for _, key := range []string{"browser", "other-device"} {
+		require.NoError(t, singleton.DB.Create(&model.JWTSession{KeyID: key, UserID: 1, ExpiresAt: time.Now().Add(time.Hour)}).Error)
+	}
+	cfg := currentBackendAccessConfig()
+	token, err := signedjwt.NewWithClaims(signedjwt.SigningMethodHS256, signedjwt.MapClaims{
+		jwtClaimKeyID: "browser", "exp": time.Now().Add(time.Hour).Unix(),
+	}).SignedString([]byte(cfg.Secret))
+	require.NoError(t, err)
+	ctx, _ := backendTestContext("192.0.2.1", "GET", "/dashboard/", "")
+	ctx.Request.AddCookie(&http.Cookie{Name: "nz-jwt", Value: token})
+	ctx.Request.AddCookie(&http.Cookie{Name: backendPasswordCookie, Value: issueBackendToken(ctx, cfg, "access", time.Hour)})
+	require.True(t, checkBackendAccess(ctx, cfg, "/dashboard/"))
+	require.True(t, streamSessionActive("browser"))
+
+	ctx, resp := backendTestContext("192.0.2.1", "GET", "/dashboard/", "")
+	ctx.Request.AddCookie(&http.Cookie{Name: "nz-jwt", Value: token})
+	require.False(t, checkBackendAccess(ctx, cfg, "/dashboard/"))
+	require.Contains(t, resp.Body.String(), `<template id="browser-session-ended">`)
+	require.False(t, streamSessionActive("browser"))
+	require.True(t, streamSessionActive("other-device"))
 }
 func TestBackendPasswordThresholdResetRotation(t *testing.T) {
 	installBackendTest(t)
