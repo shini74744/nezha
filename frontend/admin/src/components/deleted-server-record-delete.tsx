@@ -72,7 +72,7 @@ export function DeletedServerRecordDelete({
                     <Trash2 className="size-4" />
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="max-h-[85dvh] w-[calc(100vw_-_2rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
+            <AlertDialogContent tone="danger" className="max-h-[85dvh] w-[calc(100vw_-_2rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
                 <AlertDialogHeader>
                     <AlertDialogTitle>删除这条记录？</AlertDialogTitle>
                     <AlertDialogDescription>

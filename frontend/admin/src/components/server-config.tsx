@@ -138,7 +138,7 @@ export const ServerConfigCard = ({ sid, menuItem = false, ...props }: ServerConf
             } catch (error) {
                 if (!active) return
                 console.error(error)
-                toast(t("Error"), {
+                toast.error(t("Error"), {
                     description: (error as Error).message,
                 })
                 setOpen(false)
@@ -213,12 +213,12 @@ export const ServerConfigCard = ({ sid, menuItem = false, ...props }: ServerConf
             resp = await setServerConfig({ config: JSON.stringify(config), servers: [sid] })
         } catch (e) {
             console.error(e)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: t("Results.UnExpectedError"),
             })
             return
         }
-        toast(t("Done"), {
+        toast.success(t("Done"), {
             description:
                 t("Results.ForceUpdate") +
                 (resp.success?.length ? t(`Success`) + ` [${resp.success.join(",")}]` : "") +

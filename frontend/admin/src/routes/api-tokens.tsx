@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import {
     ApiTokenCreateResponse,
     ApiTokenView,
@@ -36,6 +37,7 @@ import { toast } from "sonner"
 import useSWR from "swr"
 
 export default function ApiTokensPage() {
+    const ask = useAdminConfirm()
     const { t } = useTranslation()
     const { profile } = useAuth()
     const isAdmin = profile?.role === 0
@@ -47,7 +49,7 @@ export default function ApiTokensPage() {
 
     useEffect(() => {
         if (!error) return
-        toast(t("Error"), {
+        toast.error(t("Error"), {
             description: t("Results.ErrorFetchingResource", {
                 error: (error as Error)?.message ?? String(error),
             }),
@@ -58,13 +60,13 @@ export default function ApiTokensPage() {
     const [revealed, setRevealed] = useState<ApiTokenCreateResponse | null>(null)
 
     const handleDelete = async (id: number, name: string) => {
-        if (!window.confirm(t("ConfirmDeleteApiToken", { name }))) return
+        if (!await ask("danger", t("ConfirmDeleteApiToken", { name }))) return
         try {
             await deleteApiToken(id)
-            toast(t("ApiTokenRevoked"))
+            toast.success(t("ApiTokenRevoked"))
             await mutate()
         } catch (e: any) {
-            toast(t("Error"), { description: e.message })
+            toast.error(t("Error"), { description: e.message })
         }
     }
 
@@ -188,22 +190,22 @@ function CreateApiTokenDialog({
 
     const submit = async () => {
         if (!name.trim()) {
-            toast(t("Error"), { description: t("NameRequired") })
+            toast.error(t("Error"), { description: t("NameRequired") })
             return
         }
         if (scopes.length === 0) {
-            toast(t("Error"), { description: t("ApiTokenScopeRequired") })
+            toast.error(t("Error"), { description: t("ApiTokenScopeRequired") })
             return
         }
         const parsedRes = parseServerIDsInput(serverIDs)
         if (!parsedRes.ok) {
-            toast(t("Error"), { description: t("ApiTokenServersInvalid") })
+            toast.error(t("Error"), { description: t("ApiTokenServersInvalid") })
             return
         }
         const parsedServers = parsedRes.value
         const expRes = parseExpiresInDaysInput(expiresInDays)
         if (!expRes.ok) {
-            toast(t("Error"), { description: t("ApiTokenExpiryInvalid") })
+            toast.error(t("Error"), { description: t("ApiTokenExpiryInvalid") })
             return
         }
         const expDays = expRes.value
@@ -222,7 +224,7 @@ function CreateApiTokenDialog({
             setServerIDs("")
             setExpiresInDays("90")
         } catch (e: any) {
-            toast(t("Error"), { description: e.message })
+            toast.error(t("Error"), { description: e.message })
         } finally {
             setSubmitting(false)
         }
@@ -332,7 +334,7 @@ function RevealedTokenDialog({
                             size="sm"
                             onClick={async () => {
                                 await navigator.clipboard.writeText(token.token)
-                                toast(t("Copied"))
+                                toast.success(t("Copied"))
                             }}
                         >
                             {t("Copy")}

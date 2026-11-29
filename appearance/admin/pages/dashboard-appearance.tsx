@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { FetcherMethod, fetcher } from "@/api/api"
 import AppearancePreview from "@appearance/admin/components/AppearancePreview"
 import SettingsFilter, { matchesSetting } from "@/components/SettingsFilter"
@@ -60,6 +61,7 @@ const descriptions: Record<string, string> = {
     utilities: "设置 IP 检测入口和时间显示。",
 }
 export default function DashboardAppearancePage() {
+    const ask = useAdminConfirm()
     const { mutate } = useSetting(),
         { profile, loading } = useAuth()
     const [saved, setSaved] = useState<State>(),
@@ -147,7 +149,7 @@ export default function DashboardAppearancePage() {
             config.enabled &&
             saved.custom_code &&
             !imported &&
-            !confirm("原仪表板自定义代码仍在运行，可能重复生效。建议先读取迁移。继续保存？")
+            !await ask("warning", "原仪表板自定义代码仍在运行，可能重复生效。建议先读取迁移。继续保存？")
         )
             return
         setBusy(true)
@@ -460,8 +462,8 @@ export default function DashboardAppearancePage() {
                 onUndo={() => {
                     if (saved) adopt(saved)
                 }}
-                onReload={() => {
-                    if (!dirty || confirm("放弃未保存修改并重新读取？")) void load()
+                onReload={async () => {
+                    if (!dirty || await ask("warning", "放弃未保存修改并重新读取？")) void load()
                 }}
             />
         </div>

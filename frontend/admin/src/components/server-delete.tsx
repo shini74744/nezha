@@ -66,7 +66,7 @@ export function ServerDeleteButton({
                     aria-label="卸载并删除节点"
                 />
             </AlertDialogTrigger>
-            <AlertDialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+            <AlertDialogContent tone={result ? "info" : "danger"} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
                 <AlertDialogHeader>
                     <AlertDialogTitle>{result ? "删除结果" : "卸载并删除节点"}</AlertDialogTitle>
                     <AlertDialogDescription>

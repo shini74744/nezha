@@ -359,7 +359,7 @@ export function AgentCredentialHistory({
                     if (!next && !busy.current) setSelected(null)
                 }}
             >
-                <AlertDialogContent className="max-h-[85dvh] w-[calc(100vw_-_2rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
+                <AlertDialogContent tone="danger" className="max-h-[85dvh] w-[calc(100vw_-_2rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
                     <AlertDialogHeader>
                         <AlertDialogTitle>删除未使用认证？</AlertDialogTitle>
                         <AlertDialogDescription>

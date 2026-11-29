@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { FetcherMethod, fetcher } from "@/api/api"
 import { AppearanceSection } from "@appearance/admin/components/appearance-section"
 import { Button } from "@/components/ui/button"
@@ -23,6 +24,7 @@ type Policy = {
 }
 const endpoint = "/api/v1/setting/return-route"
 export default function ReturnRouteSettings() {
+    const ask = useAdminConfirm()
     const [saved, setSaved] = useState<Policy>(),
         [draft, setDraft] = useState<Policy>(),
         [busy, setBusy] = useState(false),
@@ -99,8 +101,8 @@ export default function ReturnRouteSettings() {
                     <Button
                         variant="outline"
                         disabled={busy || reading}
-                        onClick={() => {
-                            if (!dirty || window.confirm("放弃未保存修改并重新加载？")) void load()
+                        onClick={async () => {
+                            if (!dirty || await ask("warning", "放弃未保存修改并重新加载？")) void load()
                         }}
                     >
                         重新读取回程设置

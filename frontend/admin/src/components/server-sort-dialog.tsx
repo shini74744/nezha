@@ -194,7 +194,7 @@ export function ServerSortDialog({ servers, mutate }: ServerSortDialogProps) {
         setReassigning(true)
         try {
             await reassignServerIDs(ordered.map((server) => server.id))
-            toast(t("Done"), { description: t("ServerIDReassignRestarting") })
+            toast.success(t("Done"), { description: t("ServerIDReassignRestarting") })
             setOpen(false)
         } catch (error) {
             toast.error(error instanceof Error ? error.message : String(error))
@@ -324,7 +324,7 @@ export function ServerSortDialog({ servers, mutate }: ServerSortDialogProps) {
                                 {t("ServerIDReassign")}
                             </Button>
                         </AlertDialogTrigger>
-                        <AlertDialogContent>
+                        <AlertDialogContent tone="warning">
                             <AlertDialogHeader>
                                 <AlertDialogTitle>
                                     {t("ServerIDReassignConfirmTitle")}

@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { useEffect, useState } from "react"
 import { FetcherMethod, fetcher } from "@/api/api"
 import { Button } from "@/components/ui/button"
@@ -8,6 +9,7 @@ type Settings={enabled:boolean;interval_hours:number;retention_days:number;targe
 const endpoint="/api/v1/setting/latency"
 const normalize=(s:Settings):Settings=>({...s,targets:s.targets.map(t=>({...t,ipv6_host:t.ipv6_host??(t.host===t.id+"-v4.ip.zstaticcdn.com"?t.id+"-v6.ip.zstaticcdn.com":t.host.includes(":")?t.host:"")}))})
 export default function LatencySettings(){
+ const ask = useAdminConfirm()
  const [saved,setSaved]=useState<Settings>(),[draft,setDraft]=useState<Settings>()
  const [error,setError]=useState(""),[busy,setBusy]=useState(false),[search,setSearch]=useState("")
  const load=async()=>{setBusy(true);setError("");try{const s=await fetcher<Settings>(FetcherMethod.GET,endpoint);if(!s||!Array.isArray(s.targets)||typeof s.revision!=="string")throw new Error("设置响应无效");const next=normalize(s);setSaved(next);setDraft(next)}catch(e){setError("读取失败："+String(e))}finally{setBusy(false)}}
@@ -40,11 +42,11 @@ export default function LatencySettings(){
        <label className="col-span-2 text-xs space-y-1">IPv6 地址<Input aria-label={t.id+" ipv6_host"} disabled={busy} value={t.ipv6_host??(t.host===t.id+"-v4.ip.zstaticcdn.com"?t.id+"-v6.ip.zstaticcdn.com":"")} maxLength={253} placeholder="留空则不检测 IPv6" onChange={e=>patch(t.id,{ipv6_host:e.target.value})}/></label>
        <label className="text-xs space-y-1">端口<Input aria-label={t.id+" 端口"} disabled={busy} type="number" min={1} max={65535} value={t.port} onChange={e=>patch(t.id,{port:Number(e.target.value)})}/></label>
       </div>
-      <div className="mt-3 flex items-center justify-between"><label className="inline-flex items-center gap-2 text-xs">启用<Switch aria-label={t.id+" 启用"} disabled={busy} checked={t.enabled} onCheckedChange={enabled=>patch(t.id,{enabled})}/></label><Button size="sm" variant="outline" className="text-destructive" disabled={busy} onClick={()=>{if(window.confirm("删除这个检测地址？保存后生效。"))setDraft({...draft,targets:draft.targets.filter(v=>v.id!==t.id)})}}>删除地址</Button></div>
+      <div className="mt-3 flex items-center justify-between"><label className="inline-flex items-center gap-2 text-xs">启用<Switch aria-label={t.id+" 启用"} disabled={busy} checked={t.enabled} onCheckedChange={enabled=>patch(t.id,{enabled})}/></label><Button size="sm" variant="outline" className="text-destructive" disabled={busy} onClick={async ()=>{if(await ask("danger", "删除这个检测地址？保存后生效。"))setDraft({...draft,targets:draft.targets.filter(v=>v.id!==t.id)})}}>删除地址</Button></div>
      </details>)}
     </div>
    </section>
-   <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={()=>{if(!dirty||window.confirm("放弃未保存的修改？"))void load()}}>重新加载</Button><Button disabled={busy||!dirty||invalid} onClick={()=>void save()}>{busy?"保存中…":"保存延迟设置"}</Button></div>
+   <div className="flex flex-wrap justify-end gap-2"><Button variant="outline" disabled={busy} onClick={async ()=>{if(!dirty||await ask("warning", "放弃未保存的修改？"))void load()}}>重新加载</Button><Button disabled={busy||!dirty||invalid} onClick={()=>void save()}>{busy?"保存中…":"保存延迟设置"}</Button></div>
   </>}
  </div>
 }

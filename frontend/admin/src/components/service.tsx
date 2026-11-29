@@ -124,7 +124,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({ data, mutate }) => {
             }
         } catch (e) {
             console.error(e)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: t("Results.UnExpectedError"),
             })
             return

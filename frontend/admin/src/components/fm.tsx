@@ -1,3 +1,4 @@
+import { ConfirmHeading } from "./ui/feedback"
 import { createTerminalSocket, type TerminalSocket } from "@/lib/terminal-transport"
 import { createFM } from "@/api/fm"
 import { useMediaQuery } from "@/hooks/useMediaQuery"
@@ -631,16 +632,16 @@ export function FMComponent({
                     container={document.fullscreenElement as HTMLElement | undefined}
                 >
                     <AlertDialog.Overlay className="fm-confirm-overlay" />
-                    <AlertDialog.Content className="fm-confirm">
-                        <AlertDialog.Title>确认上传文件？</AlertDialog.Title>
-                        <AlertDialog.Description>
+                    <AlertDialog.Content className="fm-confirm" data-feedback-dialog="" data-feedback-tone="confirm">
+                        <AlertDialog.Title><ConfirmHeading tone="confirm">确认上传文件？</ConfirmHeading></AlertDialog.Title>
+                        <AlertDialog.Description data-feedback-description="">
                             上传到{" "}
                             {uploadChoice && filePath(uploadChoice.path, uploadChoice.file.name)}
                             。如果已存在同名文件，将覆盖原文件；中断上传可能留下不完整文件。
                         </AlertDialog.Description>
                         <div>
                             <AlertDialog.Cancel>取消</AlertDialog.Cancel>
-                            <AlertDialog.Action
+                            <AlertDialog.Action data-feedback-action=""
                                 onClick={() => {
                                     if (uploadChoice) void startUpload(uploadChoice)
                                 }}
@@ -780,14 +781,14 @@ export function FMCard({ id }: { id?: string }) {
                             container={document.fullscreenElement as HTMLElement | undefined}
                         >
                             <AlertDialog.Overlay className="fm-confirm-overlay" />
-                            <AlertDialog.Content className="fm-confirm">
-                                <AlertDialog.Title>停止传输并关闭？</AlertDialog.Title>
-                                <AlertDialog.Description>
+                            <AlertDialog.Content className="fm-confirm" data-feedback-dialog="" data-feedback-tone="warning">
+                                <AlertDialog.Title><ConfirmHeading tone="warning">停止传输并关闭？</ConfirmHeading></AlertDialog.Title>
+                                <AlertDialog.Description data-feedback-description="">
                                     本次文件传输将停止，SSH 终端不受影响。上传可能保留未完成文件。
                                 </AlertDialog.Description>
                                 <div>
                                     <AlertDialog.Cancel>继续传输</AlertDialog.Cancel>
-                                    <AlertDialog.Action onClick={close}>
+                                    <AlertDialog.Action data-feedback-action="" onClick={close}>
                                         停止并关闭
                                     </AlertDialog.Action>
                                 </div>

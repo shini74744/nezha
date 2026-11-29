@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import useSWR from "swr"
@@ -41,6 +42,7 @@ const stateText = (row: Row) => {
 }
 const stateClass=(row:Row)=>stateText(row)==="监测中"?"text-emerald-600 dark:text-emerald-400":"text-muted-foreground"
 export default function SSHLoginPage() {
+ const ask = useAdminConfirm()
  const { profile } = useAuth()
  const admin = profile?.role === 0
  const { notifierGroup } = useNotification()
@@ -80,9 +82,9 @@ export default function SSHLoginPage() {
    const p=row.policy.revision===0 && e?.active ? {...row.policy,auto_ban:true,ports:e.ports.length?e.ports:row.policy.ports,max_retry:e.max_retry||row.policy.max_retry,find_time:e.find_time||row.policy.find_time,ban_time:e.ban_time||row.policy.ban_time,allowlist:e.allowlist} : row.policy
    setDraft(p);setPorts(p.ports.join(", "));setAllowlist([...new Set([...(p.allowlist || []),...(row.status.imported_allowlist||[])])].join("\n"));setBlockIPs((row.policy.block_ips||[]).join("\n"))}
  }, [row, dirty])
- function choose(id: number) {
+ async function choose(id: number) {
   if (id === selected) return
-  if (dirty && !window.confirm("当前修改尚未保存，切换服务器将放弃这些修改。")) return
+  if (dirty && !await ask("warning", "当前修改尚未保存，切换服务器将放弃这些修改。")) return
   setSelected(id);setDirty(false);setDraft(null);setActiveTab("settings");setBanPage(1);setBanSearch("");setDebouncedBanSearch("");setManualPage(1);setManualSearch("")
  }
  function patch(next: Partial<Policy>) {setDirty(true);setDraft(p => p ? {...p,...next} : p)}

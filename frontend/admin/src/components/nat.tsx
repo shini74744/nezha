@@ -84,7 +84,7 @@ export const NATCard: React.FC<NATCardProps> = ({ data, mutate }) => {
             }
         } catch (e: unknown) {
             console.error(e)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description:
                     e instanceof Error && e.message ? e.message : t("Results.UnExpectedError"),
             })

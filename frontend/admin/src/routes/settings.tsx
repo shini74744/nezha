@@ -114,7 +114,7 @@ export default function SettingsPage() {
             await updateSettings(values)
             await mutate()
         } catch (e) {
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: t("Results.ErrorFetchingResource", {
                     error: e?.toString(),
                 }),
@@ -124,7 +124,7 @@ export default function SettingsPage() {
         if (values.language != i18n.language) {
             i18n.changeLanguage(values.language)
         }
-        toast(t("Success"))
+        toast.success(t("Success"))
     }
 
     return (

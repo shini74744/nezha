@@ -1,3 +1,4 @@
+import { AdminConfirmProvider } from "@/components/ui/admin-confirm"
 import Header from "@/components/header"
 import {DashboardUTCText} from "@/components/dashboard-utilities"
 import {DashboardAppearanceProvider} from "@appearance/admin/components/dashboard-appearance"
@@ -44,6 +45,7 @@ export default function Root() {
     return (
         <ThemeProvider defaultTheme="system">
             <DashboardAppearanceProvider raw={settingData?.config?.dashboard_appearance_config}>
+            <AdminConfirmProvider>
             <DashboardUTCText/>
             <section className="dashboard-page-frame text-sm mx-auto h-full flex flex-col justify-between">
                 <div className="dashboard-page-surface">
@@ -57,6 +59,7 @@ export default function Root() {
                 </footer>
             </section>
             <Toaster />
+            </AdminConfirmProvider>
             </DashboardAppearanceProvider>
         </ThemeProvider>
     )

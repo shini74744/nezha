@@ -1,0 +1,55 @@
+.toaster [data-sonner-toast][data-styled="true"] {
+    gap: 10px;
+    padding-block: 10px;
+    padding-inline: 11px 15px;
+    border: 1px solid var(--feedback-border);
+    border-radius: 13px;
+    color: var(--feedback-ink);
+    background: var(--feedback-surface);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 14%);
+}
+
+.toaster [data-sonner-toast][data-styled="true"] [data-icon] {
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    justify-content: center;
+    color: var(--feedback-accent);
+    background: color-mix(in srgb, var(--feedback-accent) 14%, var(--feedback-surface));
+    border-radius: 50%;
+}
+
+.toaster [data-sonner-toast][data-styled="true"] [data-icon] svg {
+    margin: 0;
+}
+
+.toaster [data-sonner-toast] [data-content] {
+    min-width: 0;
+}
+
+/* A single notification hugs its text. Multiple notifications use Sonner's stack. */
+.toaster[data-x-position="right"] [data-sonner-toast]:only-child {
+    width: max-content;
+    max-width: 100%;
+    left: auto;
+    right: 0;
+}
+
+@media (max-width: 600px) {
+    .toaster[data-x-position="right"]:has(> [data-sonner-toast]:only-child) {
+        left: var(--mobile-offset-left);
+        right: var(--mobile-offset-right);
+        width: auto;
+    }
+}
+
+@media (forced-colors: active) {
+    .toaster [data-sonner-toast][data-styled="true"] [data-icon] {
+        color: CanvasText;
+        border: 1px solid CanvasText;
+    }
+}
+
+.toaster [data-sonner-toast][data-styled="true"] [data-description] {
+    color: var(--feedback-muted);
+}

@@ -8,7 +8,7 @@ vi.mock("react-i18next", async (original) => ({
     ...(await original<typeof import("react-i18next")>()),
     useTranslation: () => ({ t: mocks.t }),
 }))
-vi.mock("sonner", () => ({ toast: vi.fn() }))
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const interfaces = [
     {
         name: "enp2s0f0",

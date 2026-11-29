@@ -68,7 +68,7 @@ export const UserCard: React.FC<UserCardProps> = ({ mutate }) => {
             await createUser(values)
         } catch (e) {
             console.error(e)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: t("Results.UnExpectedError"),
             })
             return

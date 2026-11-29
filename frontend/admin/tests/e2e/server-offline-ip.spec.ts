@@ -2,6 +2,9 @@ import {test, expect} from "@playwright/test";
 
 for (const width of [320, 390, 1440]) test("offline server IP remains visible and refreshes " + width, async ({page}, info) => {
   await page.setViewportSize({width, height:900});
+  const dashboardTheme = width === 390 ? "dark" : "light";
+  await page.emulateMedia({colorScheme: dashboardTheme === "dark" ? "light" : "dark"});
+  await page.addInitScript(theme => localStorage.setItem("nezha-dashboard-theme", theme), dashboardTheme);
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   const errors:string[] = [], writes:string[] = [];
   page.on("pageerror", e => errors.push(e.message));
@@ -33,6 +36,15 @@ for (const width of [320, 390, 1440]) test("offline server IP remains visible an
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
   await ipButton("192.0.2.82").click();
   await expect.poll(clipboard).toBe("192.0.2.82");
+  const success = page.locator('[data-sonner-toast][data-type="success"]');
+  await expect(success).toBeVisible();
+  await expect(page.locator("[data-sonner-toaster]")).toHaveAttribute("data-sonner-theme", dashboardTheme);
+  await expect(success).toContainText("已复制到剪贴板");
+  const bounds = await success.boundingBox();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThan(width);
+  expect(bounds!.width).toBeLessThan(250);
+  await success.screenshot({path:info.outputPath("copy-success.png")});
   await ipButton(ipv6).click();
   await expect.poll(clipboard).toBe(ipv6);
   await ipButton("2001:db8::83").press("Enter");

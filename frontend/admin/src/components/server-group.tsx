@@ -71,7 +71,7 @@ export const ServerGroupCard: React.FC<ServerGroupCardProps> = ({ data, mutate }
             }
         } catch (e) {
             console.error(e)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: e instanceof Error ? e.message : t("Results.UnExpectedError"),
             })
             await mutate()

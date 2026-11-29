@@ -17,7 +17,7 @@ export const CopyButton = forwardRef<HTMLButtonElement, CopyButtonProps>((props,
 
     const switchState = async (text?: string) => {
         if (!text) {
-            toast("Warning", {
+            toast.warning("Warning", {
                 description: t("EmptyText"),
             })
             return

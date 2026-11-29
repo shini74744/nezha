@@ -1,3 +1,4 @@
+import { ConfirmHeading } from "@/components/ui/feedback"
 import { swrFetcher } from "@/api/api"
 import { deleteCron, runCron } from "@/api/cron"
 import { CronCard } from "@/components/cron"
@@ -298,7 +299,7 @@ export default function CronPage() {
                 }}
             >
                 <DialogContent
-                    className="cron-confirm"
+                    className="cron-confirm" data-feedback-dialog="" data-feedback-tone={confirm?.type === "delete" ? "danger" : "confirm"}
                     onEscapeKeyDown={(e) => {
                         if (busy) e.preventDefault()
                     }}
@@ -307,10 +308,10 @@ export default function CronPage() {
                     }}
                 >
                     <DialogHeader>
-                        <DialogTitle>
+                        <DialogTitle><ConfirmHeading tone={confirm?.type === "delete" ? "danger" : "confirm"}>
                             {confirm?.type === "run" ? "确认执行任务？" : "确认删除任务？"}
-                        </DialogTitle>
-                        <DialogDescription>
+                        </ConfirmHeading></DialogTitle>
+                        <DialogDescription data-feedback-description="">
                             {confirm?.type === "run"
                                 ? "会立即向以下范围发送命令。这不是预览，请确认影响。"
                                 : "删除后停止后续调度，无法撤销；已开始的命令不会因此停止。"}
@@ -344,7 +345,7 @@ export default function CronPage() {
                             取消
                         </Button>
                         <Button
-                            variant={confirm?.type === "delete" ? "destructive" : "default"}
+                            data-feedback-action="" variant={confirm?.type === "delete" ? "destructive" : "default"}
                             disabled={busy}
                             onClick={() => void act()}
                         >

@@ -200,7 +200,7 @@ export const XtermComponent = forwardRef<HTMLDivElement, XtermProps & JSX.Intrin
             }
             ws.onerror = (event) => {
                 console.error(event)
-                toast("终端连接失败", { description: "请检查服务器连接后重试。" })
+                toast.error("终端连接失败", { description: "请检查服务器连接后重试。" })
             }
 
             const updateViewport = () => {
@@ -259,7 +259,7 @@ export const XtermComponent = forwardRef<HTMLDivElement, XtermProps & JSX.Intrin
         const pasteClipboard = async () => {
             if (inputBlocked() || pasteBusy || connectionState !== "connected") return
             if (!navigator.clipboard?.readText) {
-                toast("Clipboard unavailable", {
+                toast.error("Clipboard unavailable", {
                     description: "Use HTTPS and allow clipboard permission in your browser.",
                 })
                 terminalRef.current?.focus()
@@ -272,11 +272,11 @@ export const XtermComponent = forwardRef<HTMLDivElement, XtermProps & JSX.Intrin
                 const text = await navigator.clipboard.readText()
                 if (pasteRequestRef.current !== requestID || inputBlocked()) return
                 if (!text) {
-                    toast("Clipboard is empty")
+                    toast.warning("Clipboard is empty")
                     return
                 }
                 if (new TextEncoder().encode(text).length > maxClipboardBytes) {
-                    toast("Clipboard is too large", {
+                    toast.warning("Clipboard is too large", {
                         description: "Terminal paste is limited to 512 KiB per action.",
                     })
                     return
@@ -292,7 +292,7 @@ export const XtermComponent = forwardRef<HTMLDivElement, XtermProps & JSX.Intrin
                 terminal.focus()
             } catch {
                 if (pasteRequestRef.current === requestID) {
-                    toast("Could not read clipboard", {
+                    toast.error("Could not read clipboard", {
                         description: "Allow clipboard access in your browser and try again.",
                     })
                 }

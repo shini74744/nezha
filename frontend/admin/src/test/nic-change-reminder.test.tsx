@@ -21,7 +21,7 @@ vi.mock("react-i18next", async (original) => ({
     ...(await original<typeof import("react-i18next")>()),
     useTranslation: () => ({ t: mocks.t }),
 }))
-vi.mock("sonner", () => ({ toast: vi.fn() }))
+vi.mock("sonner", () => ({ toast: { error: vi.fn() } }))
 let visible: (value: boolean) => void
 let pending: Record<string, string>
 beforeEach(() => {

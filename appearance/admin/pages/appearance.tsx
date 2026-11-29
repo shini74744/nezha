@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { FontSettings } from "@appearance/admin/components/font-settings"
 import { AppearanceOptionsSettings } from "@appearance/admin/components/appearance-options-settings"
 import { FetcherMethod, fetcher } from "@/api/api"
@@ -48,6 +49,7 @@ type State = {
     current_template: string
 }
 export default function AppearancePage() {
+    const ask = useAdminConfirm()
     const { profile, loading } = useAuth()
     const [theme, setTheme] = useState<AppearanceTheme>("user-dist")
     const [dirty, setDirty] = useState(false),
@@ -65,12 +67,12 @@ export default function AppearancePage() {
                         className="rounded border bg-background px-3 py-2"
                         value={theme}
                         disabled={busy}
-                        onChange={(e) => {
+                        onChange={async (e) => {
                             const next = e.target.value as AppearanceTheme
                             if (next === theme) return
                             if (
                                 dirty &&
-                                !window.confirm("当前主题有未保存修改，放弃修改并切换设置主题？")
+                                !await ask("warning", "当前主题有未保存修改，放弃修改并切换设置主题？")
                             )
                                 return
                             setDirty(false)
@@ -103,6 +105,7 @@ function ThemeAppearanceEditor({
     onDirtyChange: (value: boolean) => void
     onBusyChange: (value: boolean) => void
 }) {
+    const ask = useAdminConfirm()
     const { profile, loading } = useAuth()
     const isDefault = theme === "user-dist"
     const endpoint = appearanceEndpoint(theme)
@@ -207,7 +210,7 @@ function ThemeAppearanceEditor({
             config.enabled &&
             saved.custom_code &&
             !migrate &&
-            !window.confirm("现有自定义代码仍会执行，可能与内置功能重复。确认继续保存？")
+            !await ask("warning", "现有自定义代码仍会执行，可能与内置功能重复。确认继续保存？")
         )
             return
         const submitted = structuredClone(appearancePayload(theme, config))
@@ -616,8 +619,8 @@ function ThemeAppearanceEditor({
                 onUndo={() => {
                     if (saved) adopt(saved)
                 }}
-                onReload={() => {
-                    if (!dirty || window.confirm("放弃未保存修改并重新读取？")) void load()
+                onReload={async () => {
+                    if (!dirty || await ask("warning", "放弃未保存修改并重新读取？")) void load()
                 }}
             />
         </div>

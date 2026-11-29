@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { createNotification, getNotificationEditor, updateNotification } from "@/api/notification"
 import { getServers } from "@/api/server"
 import { Button } from "@/components/ui/button"
@@ -98,6 +99,7 @@ const notificationFormSchema = z.object({
 })
 
 export const NotifierCard: React.FC<NotifierCardProps> = ({ data, mutate, triggerLabel }) => {
+    const ask = useAdminConfirm()
     const { t } = useTranslation()
     type NotificationFormInput = z.input<typeof notificationFormSchema>
     type NotificationFormData = z.output<typeof notificationFormSchema>
@@ -189,11 +191,11 @@ export const NotifierCard: React.FC<NotifierCardProps> = ({ data, mutate, trigge
         request_method: Number(watched.request_method),
         request_type: Number(watched.request_type),
     }
-    const switchToTelegram = () => {
+    const switchToTelegram = async () => {
         if (!parseTelegram(draftValues)) {
             if (
                 draftValues.url &&
-                !window.confirm(
+                !await ask("warning",
                     "将当前 HTTP 配置替换为 Telegram 模板？尚未保存的原始配置会被替换。",
                 )
             )

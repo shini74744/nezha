@@ -26,7 +26,7 @@ export default function UserPage() {
 
     useEffect(() => {
         if (error)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: t("Results.UnExpectedError", {
                     error: error.message,
                 }),

@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -24,6 +25,7 @@ export function NotificationEventModules({
     onChange: (config: EventConfig) => void
     formatUnits: boolean
 }) {
+    const ask = useAdminConfirm()
     const config = value ?? { enabled: false, modules: {} }
     const group = eventGroups.find((item) => item.kinds.includes(kind))!
     const module = config.modules[kind] ?? { ...defaultEventModule(kind), mode: "inherit" as const }
@@ -169,9 +171,9 @@ export function NotificationEventModules({
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    onClick={() => {
+                                    onClick={async () => {
                                         if (
-                                            window.confirm(
+                                            await ask("warning",
                                                 "恢复当前事件模块的默认标题和内容？其他事件不变。",
                                             )
                                         )

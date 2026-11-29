@@ -553,7 +553,7 @@ export function ServerOperationHistory({ server }: { server?: ServerIdentity }) 
                         if (!next && !deleting) setDeletion(null)
                     }}
                 >
-                    <AlertDialogContent className="w-[calc(100vw-2rem)] rounded-lg">
+                    <AlertDialogContent tone="danger" className="w-[calc(100vw-2rem)] rounded-lg">
                         <AlertDialogHeader>
                             <AlertDialogTitle>
                                 {deletion?.id ? "删除这条历史记录？" : "清空此节点历史？"}

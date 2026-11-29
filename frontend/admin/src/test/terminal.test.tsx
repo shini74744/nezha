@@ -22,7 +22,7 @@ vi.mock("@/api/terminal-sessions", () => ({
     keepSession: vi.fn(async (stream_id: string, enabled: boolean) => ({ session_id: stream_id, kind: "native", keep: enabled })),
 }))
 vi.mock("@/components/fm", () => ({ FMCard: () => <button>Files</button> }))
-const toastMock = vi.hoisted(() => vi.fn())
+const toastMock = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn(), warning: vi.fn(), info: vi.fn() }))
 vi.mock("sonner", () => ({ toast: toastMock }))
 
 vi.mock("@xterm/addon-fit", () => ({
@@ -97,7 +97,7 @@ class FakeWebSocket {
 beforeEach(() => {
     FakeWebSocket.instances = []
     terminalMocks.instances = []
-    toastMock.mockReset()
+    Object.values(toastMock).forEach(mock => mock.mockReset())
     vi.stubGlobal("matchMedia", vi.fn((query: string) => ({ matches: query.includes("max-width") ? window.innerWidth <= Number(query.match(/\\d+/)?.[0]) : window.innerWidth >= Number(query.match(/\\d+/)?.[0]), addEventListener: vi.fn(), removeEventListener: vi.fn() })))
     ;(globalThis as { WebSocket: typeof WebSocket }).WebSocket =
         FakeWebSocket as unknown as typeof WebSocket

@@ -50,7 +50,7 @@ export default function OnlineUserPage() {
 
     useEffect(() => {
         if (error)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: t(`Error fetching resource: ${error.message}.`),
             })
         // eslint-disable-next-line react-hooks/exhaustive-deps

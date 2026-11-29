@@ -41,7 +41,7 @@ export const BatchMoveServerIcon: React.FC<BatchMoveServerIconProps> = ({
             })
         } catch (e) {
             console.error(e)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: t("Results.UnExpectedError"),
             })
             return
@@ -67,7 +67,8 @@ export const BatchMoveServerIcon: React.FC<BatchMoveServerIconProps> = ({
         if (same) parts.push(t("Transfer.SameOwnerCount", { count: same }))
         if (tooOld) parts.push(t("Transfer.AgentTooOldCount", { count: tooOld }))
 
-        toast(t("Transfer.BatchSubmitted"), {
+        const notify = pending === results.length && pending > 0 ? toast.success : pending > 0 ? toast.warning : toast.error
+        notify(t("Transfer.BatchSubmitted"), {
             description: parts.join(" · ") || t("Done"),
         })
         setOpen(false)
@@ -78,7 +79,7 @@ export const BatchMoveServerIcon: React.FC<BatchMoveServerIconProps> = ({
             {...props}
             icon="user-pen"
             onClick={() => {
-                toast(t("Error"), {
+                toast.error(t("Error"), {
                     description: t("Results.NoRowsAreSelected"),
                 })
             }}

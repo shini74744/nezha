@@ -1,0 +1,74 @@
+:root {
+    --feedback-surface: rgb(249 251 252 / 97%);
+    --feedback-border: #c8d3d9;
+    --feedback-ink: #202e38;
+    --feedback-muted: #495d69;
+    --feedback-green: #176148;
+    --feedback-red: #ab2840;
+    --feedback-amber: #895311;
+    --feedback-blue: #225e9b;
+    --feedback-violet: #62459b;
+}
+
+html.dark {
+    --feedback-surface: rgb(31 38 43 / 97%);
+    --feedback-border: #49555e;
+    --feedback-ink: #edf3f6;
+    --feedback-muted: #becbd4;
+    --feedback-green: #9ce8c2;
+    --feedback-red: #ffadb5;
+    --feedback-amber: #f5cc82;
+    --feedback-blue: #9bc8ff;
+    --feedback-violet: #d0b6ff;
+}
+
+[data-feedback-tone="success"], .toaster [data-type="success"] { --feedback-accent: var(--feedback-green); }
+[data-feedback-tone="danger"], .toaster [data-type="error"] { --feedback-accent: var(--feedback-red); }
+[data-feedback-tone="warning"], .toaster [data-type="warning"] { --feedback-accent: var(--feedback-amber); }
+[data-feedback-tone="info"], .toaster { --feedback-accent: var(--feedback-blue); }
+[data-feedback-tone="confirm"] { --feedback-accent: var(--feedback-violet); }
+
+.feedback-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.feedback-badge {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    color: var(--feedback-accent);
+    background: color-mix(in srgb, var(--feedback-accent) 14%, var(--feedback-surface));
+}
+
+[role][data-feedback-dialog] {
+    background: var(--feedback-surface);
+    color: var(--feedback-ink);
+    border: 1px solid var(--feedback-border);
+    border-radius: 16px;
+    box-shadow: 0 14px 52px rgb(0 0 0 / 22%);
+    max-block-size: calc(100dvh - 32px);
+    overflow-wrap: anywhere;
+    text-shadow: none;
+}
+[role][data-feedback-dialog] [data-feedback-description] { color: var(--feedback-muted); }
+[role][data-feedback-dialog] [data-feedback-action] {
+    background: var(--feedback-accent);
+    color: white;
+    border: 1px solid transparent;
+}
+html.dark [role][data-feedback-dialog] [data-feedback-action] { color: #15212a; }
+[role][data-feedback-dialog] [data-feedback-action]:hover { filter: brightness(.94); }
+[role][data-feedback-dialog] button:focus-visible { outline: 2px solid var(--feedback-accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+    [role][data-feedback-dialog], [data-feedback-overlay] { animation: none !important; transition: none !important; }
+}
+@media (forced-colors: active) {
+    .feedback-badge { border: 1px solid CanvasText; }
+}

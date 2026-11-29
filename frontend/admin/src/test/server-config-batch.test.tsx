@@ -7,7 +7,7 @@ const setServerConfig = vi.fn()
 vi.mock("@/api/server", () => ({ getHomeNetwork: vi.fn().mockResolvedValue({interfaces: []}), setHomeNetwork: vi.fn(),
     setServerConfig: (...args: unknown[]) => setServerConfig(...args),
 }))
-vi.mock("sonner", () => ({ toast: vi.fn() }))
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), warning: vi.fn() } }))
 beforeEach(() => {
     setServerConfig.mockReset()
 })

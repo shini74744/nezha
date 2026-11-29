@@ -89,7 +89,7 @@ vi.mock("react-i18next", () => ({
     initReactI18next: { type: "3rdParty", init: () => {} },
 }))
 
-vi.mock("sonner", () => ({ toast: vi.fn() }))
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 vi.mock("@/lib/utils", () => ({
     copyToClipboard: vi.fn(),
     fm: {

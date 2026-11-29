@@ -22,7 +22,7 @@ for (const width of [360,390,1366]) for (const theme of ["light","dark"]) test("
   }
   return route.fulfill({json:{success:true,data}})
  })
- await page.goto("http://127.0.0.1:18479/dashboard/settings/cards")
+ await page.goto("/dashboard/settings/cards")
  const panel=page.locator("[data-detection-priority]")
  await panel.locator("summary").click()
  const save=panel.getByRole("button",{name:"保存优先级",exact:true})
@@ -44,7 +44,7 @@ for (const width of [360,390,1366]) for (const theme of ["light","dark"]) test("
  await panel.getByRole("button",{name:"BGP提高优先级",exact:true}).click();await save.click()
  await expect(panel.getByRole("alert")).toContainText("其他页面");await expect(save).toBeEnabled()
  expect(state.order).toEqual(["return-route","connectivity","bgp","streaming"])
- page.on("dialog",dialog=>dialog.accept())
  await panel.getByRole("button",{name:"重新加载优先级",exact:true}).click()
+ await page.getByRole("alertdialog").getByRole("button",{name:"确认",exact:true}).click()
  await expect(save).toBeDisabled()
 })

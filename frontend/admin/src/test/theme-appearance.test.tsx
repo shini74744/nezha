@@ -1,4 +1,5 @@
-import {act,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {AdminConfirmProvider} from "@/components/ui/admin-confirm";
+import {within,act,fireEvent,render,screen,waitFor} from "@testing-library/react";
 import {beforeEach,describe,expect,it,vi} from "vitest";
 import {MemoryRouter} from "react-router-dom";
 import AppearancePage from "@appearance/admin/pages/appearance";
@@ -28,7 +29,7 @@ beforeEach(()=>{
   return structuredClone(states[key]);
  });
 });
-const show=()=>render(<MemoryRouter><AppearancePage/></MemoryRouter>);
+const show=()=>render(<MemoryRouter><AdminConfirmProvider><AppearancePage/></AdminConfirmProvider></MemoryRouter>);
 async function selectDora(){
  const select=screen.getByRole("combobox",{name:"设置主题"});
  await waitFor(()=>expect((select as HTMLSelectElement).disabled).toBe(false));
@@ -69,11 +70,14 @@ describe("independent theme appearance editor",()=>{
  it("warns before discarding a dirty theme and does not send a patch when switching",async()=>{
   show();await screen.findByRole("button",{name:"站点品牌"});
   fireEvent.click(screen.getByRole("switch",{name:"启用内置美化"}));
-  const confirm=vi.spyOn(window,"confirm").mockReturnValue(false);
   fireEvent.change(screen.getByRole("combobox",{name:"设置主题"}),{target:{value:"doraemon-dist"}});
-  expect(confirm).toHaveBeenCalled();
+  const dialog=await screen.findByRole("alertdialog");
+  expect(dialog.textContent).toContain("放弃修改");
+  fireEvent.click(within(dialog).getByRole("button",{name:/取消|Cancel/i}));
   expect((screen.getByRole("combobox",{name:"设置主题"}) as HTMLSelectElement).value).toBe("user-dist");
-  confirm.mockReturnValue(true);await selectDora();
+  fireEvent.change(screen.getByRole("combobox",{name:"设置主题"}),{target:{value:"doraemon-dist"}});
+  fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button",{name:/确认|Confirm/i}));
+  await screen.findByRole("heading",{name:"主题外观：哆啦 A 梦"});
   expect(vi.mocked(fetcher).mock.calls.filter(c=>c[0]===FetcherMethod.PATCH)).toHaveLength(0);
  });
  it("blocks editing stale values while reading and lets the user recover after read failure",async()=>{

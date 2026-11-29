@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { useEffect, useRef, useState } from "react"
 import { FetcherMethod, fetcher } from "@/api/api"
 import { Button } from "@/components/ui/button"
@@ -8,6 +9,7 @@ type State = { order: string[]; revision: string }
 const names: Record<string, string> = { connectivity: "连通性", bgp: "BGP", "return-route": "回程", streaming: "流媒体" }
 const endpoint = "/api/v1/setting/detection-priority"
 export default function DetectionPrioritySettings() {
+    const ask = useAdminConfirm()
     const [saved, setSaved] = useState<State>()
     const [order, setOrder] = useState<string[]>([])
     const [busy, setBusy] = useState(false), [error, setError] = useState("")
@@ -58,7 +60,7 @@ export default function DetectionPrioritySettings() {
             </li>)}
         </ol>
         <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => { if (!dirty || window.confirm("放弃未保存的优先级修改？")) void load() }}>重新加载优先级</Button>
+            <Button variant="outline" disabled={busy} onClick={async () => { if (!dirty || await ask("warning", "放弃未保存的优先级修改？")) void load() }}>重新加载优先级</Button>
             <Button disabled={!dirty || busy} onClick={() => void save()}>{busy ? "处理中…" : "保存优先级"}</Button>
         </div>
     </details>

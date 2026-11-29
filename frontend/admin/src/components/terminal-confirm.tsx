@@ -1,5 +1,5 @@
 import * as AlertDialog from "@radix-ui/react-alert-dialog"
-import { ArrowRight, Download, PinOff, TriangleAlert } from "lucide-react"
+import { ConfirmHeading, type ConfirmTone } from "./ui/feedback"
 import { useCallback, useEffect, useRef, useState } from "react"
 import "./terminal-confirm.css"
 
@@ -38,11 +38,11 @@ export function useTerminalConfirm(scope: string | number) {
             setOptions(next)
         })
     }, [])
-    const Icon = options?.kind === "install" ? Download : options?.kind === "switch" ? ArrowRight : options?.kind === "keep" ? PinOff : TriangleAlert
+    const tone: ConfirmTone = options?.kind === "end" || options?.kind === "keep" ? "warning" : "confirm"
     const dialog = <AlertDialog.Root open={!!options} onOpenChange={open => { if (!open) settle(false) }}>
         <AlertDialog.Portal container={document.fullscreenElement as HTMLElement | undefined}>
             <AlertDialog.Overlay className="terminal-confirm-overlay"/>
-            <AlertDialog.Content className="terminal-confirm" data-kind={options?.kind}
+            <AlertDialog.Content className="terminal-confirm" data-feedback-dialog="" data-feedback-tone={tone} data-kind={options?.kind}
                 onKeyDown={event => event.stopPropagation()}
                 onEscapeKeyDown={event => { event.preventDefault(); settle(false) }}
                 onCloseAutoFocus={event => {
@@ -50,13 +50,12 @@ export function useTerminalConfirm(scope: string | number) {
                     if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true })
                 }}>
                 <div className="terminal-confirm-heading">
-                    <span className="terminal-confirm-icon"><Icon size={21} aria-hidden/></span>
-                    <AlertDialog.Title className="terminal-confirm-title">{options?.title}</AlertDialog.Title>
+                    <AlertDialog.Title className="terminal-confirm-title"><ConfirmHeading tone={tone}>{options?.title}</ConfirmHeading></AlertDialog.Title>
                 </div>
-                <AlertDialog.Description className="terminal-confirm-description">{options?.description}</AlertDialog.Description>
+                <AlertDialog.Description data-feedback-description="" className="terminal-confirm-description">{options?.description}</AlertDialog.Description>
                 <div className="terminal-confirm-actions">
                     <AlertDialog.Cancel className="terminal-confirm-cancel" onClick={() => settle(false)}>{options?.cancelLabel || "取消"}</AlertDialog.Cancel>
-                    <AlertDialog.Action className="terminal-confirm-accept" onClick={() => settle(true)}>{options?.confirmLabel}</AlertDialog.Action>
+                    <AlertDialog.Action data-feedback-action="" className="terminal-confirm-accept" onClick={() => settle(true)}>{options?.confirmLabel}</AlertDialog.Action>
                 </div>
             </AlertDialog.Content>
         </AlertDialog.Portal>

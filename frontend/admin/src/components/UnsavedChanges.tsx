@@ -1,3 +1,4 @@
+import { ConfirmHeading } from "./ui/feedback"
 import { SESSION_EXPIRED_EVENT } from "@/api/session-renewal"
 import { type RefObject, useCallback, useContext, useEffect, useRef } from "react"
 import { UNSAFE_DataRouterContext, useBlocker } from "react-router-dom"
@@ -31,16 +32,16 @@ export function DiscardChangesDialog({
                 if (!v) onKeep()
             }}
         >
-            <DialogContent className="w-[calc(100%_-_2rem)] sm:max-w-md">
+            <DialogContent data-feedback-dialog="" data-feedback-tone="warning" className="w-[calc(100%_-_2rem)] sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>有未保存的修改</DialogTitle>
-                    <DialogDescription>离开后，本次修改不会保留。</DialogDescription>
+                    <DialogTitle><ConfirmHeading tone="warning">有未保存的修改</ConfirmHeading></DialogTitle>
+                    <DialogDescription data-feedback-description="">离开后，本次修改不会保留。</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     <Button variant="outline" onClick={onKeep}>
                         继续编辑
                     </Button>
-                    <Button variant="destructive" onClick={onDiscard}>
+                    <Button data-feedback-action="" variant="destructive" onClick={onDiscard}>
                         放弃修改并离开
                     </Button>
                 </DialogFooter>

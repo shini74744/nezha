@@ -88,7 +88,7 @@ function DeleteDDNS({
                     )}
                 </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent>
+            <AlertDialogContent tone="danger">
                 <AlertDialogHeader>
                     <AlertDialogTitle>删除 {ids.length} 个 DDNS 配置？</AlertDialogTitle>
                     <AlertDialogDescription>

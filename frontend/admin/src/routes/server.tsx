@@ -81,7 +81,7 @@ export default function ServerPage() {
 
     useEffect(() => {
         if (error)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: t("Results.ErrorFetchingResource", { error: error.message }),
             })
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -288,7 +288,7 @@ export default function ServerPage() {
                             onClick={async () => {
                                 const id = selectedRows.map((r) => r.original.id)
                                 if (id.length < 1) {
-                                    toast(t("Error"), {
+                                    toast.error(t("Error"), {
                                         description: t("Results.SelectAtLeastOneServer"),
                                     })
                                     return
@@ -299,12 +299,12 @@ export default function ServerPage() {
                                     resp = await forceUpdateServer(id)
                                 } catch (e) {
                                     console.error(e)
-                                    toast(t("Error"), {
+                                    toast.error(t("Error"), {
                                         description: t("Results.UnExpectedError"),
                                     })
                                     return
                                 }
-                                toast(t("Done"), {
+                                toast.success(t("Done"), {
                                     description:
                                         t("Results.ForceUpdate") +
                                         (resp.success?.length

@@ -214,7 +214,7 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
                         const parsed = parseEditableNote(raw)
                         const check = validatePublicNote(parsed)
                         if (!check.valid) {
-                            toast("公开备注设置无效", { description: Object.values(check.errors).join("；") })
+                            toast.error("公开备注设置无效", { description: Object.values(check.errors).join("；") })
                             return
                         }
                         values.public_note = serializePublicNote(parsed)
@@ -224,7 +224,7 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
                 const { errors, valid } = validatePublicNote(publicNoteObj)
                 if (!valid) {
                     setPublicNoteErrors(errors)
-                    toast(t("Error"), { description: t("Validation.InvalidForm") })
+                    toast.error(t("Error"), { description: t("Validation.InvalidForm") })
                     return
                 }
                 setPublicNoteErrors({})
@@ -247,7 +247,7 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
             await updateServer(data!.id!, values)
         } catch (e) {
             console.error(e)
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: t("Results.UnExpectedError"),
             })
             return
@@ -436,7 +436,7 @@ export const ServerCard: React.FC<ServerCardProps> = ({ data, mutate }) => {
                                                         setPublicNoteObj(parseEditableNote(publicNoteRaw))
                                                         setPublicNoteMode("structured")
                                                     } catch {
-                                                        toast("无法转换为自定义字段", { description: "请检查 JSON 格式和中英文字段冲突；原始内容已保留，不会清空。" })
+                                                        toast.error("无法转换为自定义字段", { description: "请检查 JSON 格式和中英文字段冲突；原始内容已保留，不会清空。" })
                                                     }
                                                 }}
                                             >

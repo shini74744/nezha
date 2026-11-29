@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { FetcherMethod, fetcher } from "@/api/api"
 import useLogoGroups from "@/hooks/useLogoGroups"
 import { useState } from "react"
@@ -19,6 +20,7 @@ export default function ProviderGroupFilter({
     onChange: (id: string) => void
     onUpdated: () => void
 }) {
+    const ask = useAdminConfirm()
     const { data: groups, error, mutate } = useLogoGroups(),
         [edit, setEdit] = useState<{ id: string; name: string; version: number } | null>(null),
         [busy, setBusy] = useState(false),
@@ -57,7 +59,7 @@ export default function ProviderGroupFilter({
         if (
             !group ||
             busy ||
-            !confirm("删除分组“" + group.name + "”？厂商将移到未分组，已有服务器不受影响。")
+            !await ask("danger", "删除分组“" + group.name + "”？厂商将移到未分组，已有服务器不受影响。")
         )
             return
         setBusy(true)

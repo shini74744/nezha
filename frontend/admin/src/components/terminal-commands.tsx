@@ -1,3 +1,4 @@
+import { ConfirmHeading } from "./ui/feedback"
 import { telegramTerminalOwner } from "@/lib/terminal-transport"
 import { FetcherMethod, fetcher } from "@/api/api"
 import { useAuth } from "@/hooks/useAuth"
@@ -196,7 +197,7 @@ function CommandLibrary({ open, connected, onClose, onExecute, ownerId }: Props 
                 {!editing && <>
                     <p className="tc-selection" title={active?.name}>已选中：{active?.name ?? "未选择命令"}</p>
                     {confirmDelete && active ? <div className="tc-confirm">
-                        <p>确定删除“{active.name}”？删除后无法恢复。</p>
+                        <p><ConfirmHeading tone="danger">确定删除“{active.name}”？删除后无法恢复。</ConfirmHeading></p>
                         <div className="tc-actions"><button disabled={busy} onClick={() => setConfirmDelete(false)}>取消删除</button><button className="tc-danger" disabled={busy} onClick={() => void remove()}>确认删除</button></div>
                     </div> : <div className="tc-actions tc-bottom-actions">
                         <button className="tc-execute" aria-describedby="tc-execution-warning" disabled={!active || !connected || busy || !!error} onClick={execute}><Play size={13} aria-hidden />执行</button>

@@ -38,7 +38,7 @@ export function HeaderButtonGroup<E, U>({
         try {
             await fn(id)
         } catch (error: any) {
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: error.message,
             })
         }
@@ -53,7 +53,7 @@ export function HeaderButtonGroup<E, U>({
                         icon="trash"
                         className="text-white"
                         onClick={() => {
-                            toast(t("Error"), {
+                            toast.error(t("Error"), {
                                 description: t("Results.NoRowsAreSelected"),
                             })
                         }}
@@ -66,7 +66,7 @@ export function HeaderButtonGroup<E, U>({
                         <AlertDialogTrigger asChild>
                             <IconButton variant="destructive" icon="trash" className="text-white" />
                         </AlertDialogTrigger>
-                        <AlertDialogContent className="sm:max-w-lg">
+                        <AlertDialogContent tone="danger" className="sm:max-w-lg">
                             <AlertDialogHeader>
                                 <AlertDialogTitle>{t("ConfirmDeletion")}</AlertDialogTitle>
                                 <AlertDialogDescription>
@@ -105,7 +105,7 @@ export function HeaderBlockButtonGroup<E, U>({
         try {
             await fn(id)
         } catch (error: any) {
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: error.message,
             })
         }
@@ -120,7 +120,7 @@ export function HeaderBlockButtonGroup<E, U>({
                         icon="ban"
                         className="text-white"
                         onClick={() => {
-                            toast(t("Error"), {
+                            toast.error(t("Error"), {
                                 description: t("Results.NoRowsAreSelected"),
                             })
                         }}
@@ -133,7 +133,7 @@ export function HeaderBlockButtonGroup<E, U>({
                         <AlertDialogTrigger asChild>
                             <IconButton variant="destructive" icon="ban" className="text-white" />
                         </AlertDialogTrigger>
-                        <AlertDialogContent className="sm:max-w-lg">
+                        <AlertDialogContent tone="warning" className="sm:max-w-lg">
                             <AlertDialogHeader>
                                 <AlertDialogTitle>{t("ConfirmBlock")}</AlertDialogTitle>
                                 <AlertDialogDescription>

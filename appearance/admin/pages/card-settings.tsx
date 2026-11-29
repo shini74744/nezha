@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { FetcherMethod, fetcher } from "@/api/api"
 import LatencySettings from "@/components/LatencySettings"
 import DetectionPrioritySettings from "@/components/DetectionPrioritySettings"
@@ -87,6 +88,7 @@ function Brand({ id }: { id: string }) {
     )
 }
 export default function CardSettings() {
+    const ask = useAdminConfirm()
     const { profile, loading } = useAuth()
     const [category, setCategory] = useState("connectivity")
     const [saved, setSaved] = useState<State>(),
@@ -189,8 +191,8 @@ export default function CardSettings() {
                     <Button
                         variant="outline"
                         disabled={busy || reading}
-                        onClick={() => {
-                            if (!dirty || window.confirm("放弃未保存修改并重新加载？")) void load()
+                        onClick={async () => {
+                            if (!dirty || await ask("warning", "放弃未保存修改并重新加载？")) void load()
                         }}
                     >
                         <RefreshCw className="mr-2 size-4" />
@@ -263,9 +265,9 @@ export default function CardSettings() {
                                     <Button
                                         variant="outline"
                                         disabled={busy}
-                                        onClick={() => {
+                                        onClick={async () => {
                                             if (
-                                                window.confirm(
+                                                await ask("warning",
                                                     `恢复内置 ${saved.defaults.length} 项并清除当前自定义清单？保存配置后才生效。`,
                                                 )
                                             )
@@ -282,7 +284,7 @@ export default function CardSettings() {
                                                 (row) => !items.some((item) => item.id === row.id),
                                             )
                                         }
-                                        onClick={() => {
+                                        onClick={async () => {
                                             const missing = saved.defaults.filter(
                                                 (row) => !items.some((item) => item.id === row.id),
                                             )
@@ -293,7 +295,7 @@ export default function CardSettings() {
                                                 return
                                             }
                                             if (
-                                                window.confirm(
+                                                await ask("confirm",
                                                     `补充 ${missing.length} 个缺少的内置检测点？保留现有项的设置和顺序；以前移除的内置项也会补回。保存配置后生效。`,
                                                 )
                                             )
@@ -407,9 +409,9 @@ export default function CardSettings() {
                                                     variant="destructive"
                                                     aria-label={"删除 " + row.name}
                                                     disabled={busy}
-                                                    onClick={() => {
+                                                    onClick={async () => {
                                                         if (
-                                                            window.confirm(
+                                                            await ask("danger",
                                                                 "移除检测点“" +
                                                                     row.name +
                                                                     "”？保存配置后生效，不会删除服务器。",

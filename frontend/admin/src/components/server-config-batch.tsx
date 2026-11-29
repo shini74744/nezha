@@ -1,3 +1,4 @@
+import { ConfirmHeading } from "./ui/feedback"
 import { setServerConfig } from "@/api/server"
 import { Button, ButtonProps } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -172,7 +173,7 @@ export const ServerConfigCardBatch = ({ sid, ...props }: ServerConfigCardBatchPr
     }
     const show = () => {
         if (!sid.length) {
-            toast("请先选择服务器", { description: "勾选需要修改的服务器，再打开批量配置。" })
+            toast.warning("请先选择服务器", { description: "勾选需要修改的服务器，再打开批量配置。" })
             return
         }
         setTargets([...new Set(sid)])
@@ -234,7 +235,7 @@ export const ServerConfigCardBatch = ({ sid, ...props }: ServerConfigCardBatchPr
                     if (!sending.current) setOpen(next)
                 }}
             >
-                <DialogContent
+                <DialogContent data-feedback-dialog={review && !result ? "" : undefined} data-feedback-tone={review && !result ? "confirm" : undefined}
                     className="flex max-h-[calc(100dvh-1rem)] w-[calc(100%-1rem)] max-w-3xl flex-col gap-0 overflow-hidden rounded-xl p-0 sm:max-h-[calc(100dvh-3rem)]"
                     onOpenAutoFocus={(event) => {
                         event.preventDefault()
@@ -247,7 +248,7 @@ export const ServerConfigCardBatch = ({ sid, ...props }: ServerConfigCardBatchPr
                 >
                     <DialogHeader className="shrink-0 border-b px-4 py-3 pr-12 text-left sm:px-5 sm:pr-12">
                         <DialogTitle>
-                            {result ? "配置下发结果" : review ? "确认配置改动" : "批量配置 Agent"}
+                            {result ? "配置下发结果" : review ? <ConfirmHeading>确认配置改动</ConfirmHeading> : "批量配置 Agent"}
                         </DialogTitle>
                         <DialogDescription className="text-xs leading-5 sm:text-sm">
                             已选择 {targets.length} 台服务器 ·{" "}
@@ -537,7 +538,7 @@ export const ServerConfigCardBatch = ({ sid, ...props }: ServerConfigCardBatchPr
                                             !valid ||
                                             (warnings.length > 0 && !acknowledged)
                                         }
-                                        onClick={submit}
+                                        data-feedback-action="" onClick={submit}
                                     >
                                         {pending ? "正在下发…" : "确认下发"}
                                     </Button>

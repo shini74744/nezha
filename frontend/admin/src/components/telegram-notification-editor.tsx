@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { swrFetcher } from "@/api/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -77,6 +78,7 @@ export function TelegramNotificationEditor({
     onChange: (next: NotificationDraft) => void
     id?: number
 }) {
+    const ask = useAdminConfirm()
     const draft = parseTelegram(value)
     const [scenario, setScenario] = useState("incident")
     const [reveal, setReveal] = useState(false)
@@ -203,11 +205,11 @@ export function TelegramNotificationEditor({
                                     variant="outline"
                                     size="sm"
                                     key={preset.name}
-                                    onClick={() => {
+                                    onClick={async () => {
                                         if (
                                             !draft.text ||
                                             draft.text === "#NEZHA#" ||
-                                            window.confirm("替换当前消息模板？")
+                                            await ask("warning", "替换当前消息模板？")
                                         )
                                             patch("text", preset.text)
                                     }}

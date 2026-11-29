@@ -1,15 +1,23 @@
-import { useTheme } from "next-themes"
+import { FeedbackIcon } from "./feedback"
 import { Toaster as Sonner } from "sonner"
+import { useTheme } from "@/components/theme-provider"
+import "./sonner.css"
 
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
 const Toaster = ({ ...props }: ToasterProps) => {
-    const { theme = "system" } = useTheme()
+    const { theme } = useTheme()
 
     return (
         <Sonner
-            theme={theme as ToasterProps["theme"]}
+            theme={theme}
             className="toaster group"
+            icons={{
+                success: <FeedbackIcon tone="success" />,
+                error: <FeedbackIcon tone="error" />,
+                warning: <FeedbackIcon tone="warning" />,
+                info: <FeedbackIcon tone="info" />,
+            }}
             toastOptions={{
                 classNames: {
                     toast: "group toast group-[.toaster]:bg-background group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:shadow-lg",

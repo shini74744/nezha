@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { FetcherMethod, fetcher, swrFetcher } from "@/api/api"
 import Picker from "@appearance/admin/components/LogoChoicePicker"
 import LogoEditor from "@appearance/admin/components/LogoEditor"
@@ -56,6 +57,7 @@ function LogoImage({ entry }: { entry: LogoLibraryEntry }) {
     )
 }
 export default function IconSettings() {
+    const ask = useAdminConfirm()
     const { profile, loading } = useAuth(),
         { data, error, mutate, isLoading } = useLogoLibrary()
     const {
@@ -150,7 +152,7 @@ export default function IconSettings() {
     const remove = async (e: LogoLibraryEntry) => {
         if (
             locked ||
-            !window.confirm(
+            !await ask("danger",
                 "删除“" +
                     e.name +
                     "”？" +
@@ -187,7 +189,7 @@ export default function IconSettings() {
         if (
             !entries.length ||
             locked ||
-            !confirm(
+            !await ask("confirm",
                 "将选中的 " +
                     entries.length +
                     " 个厂商移到“" +

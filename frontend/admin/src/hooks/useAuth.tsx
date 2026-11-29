@@ -131,7 +131,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                 const msg = error?.message
                 if (msg === "ApiErrorTOTPRequired") return "totp-required"
                 if (msg === "ApiErrorTOTPInvalid" || msg === "ApiErrorTOTPLimited") {
-                    toast(
+                    toast.error(
                         msg === "ApiErrorTOTPLimited"
                             ? "验证尝试过多，请 5 分钟后重试"
                             : "验证码或恢复码无效，已使用的验证码不能重复使用",
@@ -139,9 +139,9 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
                     return "totp-required"
                 }
                 if (msg === "ApiErrorUnauthorized" || msg === "Unauthorized") {
-                    toast(t("InvalidUsernameOrPassword"))
+                    toast.error(t("InvalidUsernameOrPassword"))
                 } else {
-                    toast(msg || t("NetworkError"))
+                    toast.error(msg || t("NetworkError"))
                 }
             } finally {
                 // An explicit login resolves auth regardless of the still-pending
@@ -160,7 +160,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             setProfile(user)
             navigate("/dashboard")
         } catch (error: any) {
-            toast(error.message)
+            toast.error(error.message)
         } finally {
             setLoading(false)
             window.history.replaceState({}, document.title, window.location.pathname)
@@ -179,7 +179,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             const message = error instanceof Error ? error.message : ""
             // An already expired session also satisfies server-side logout.
             if (message !== "ApiErrorUnauthorized" && message !== "Unauthorized") {
-                if (authEpoch.current === epoch) toast("退出登录失败，请重试。服务器尚未确认会话退出。")
+                if (authEpoch.current === epoch) toast.error("退出登录失败，请重试。服务器尚未确认会话退出。")
                 return
             }
         } finally {

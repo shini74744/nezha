@@ -3,11 +3,10 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 
 const toastCalls: string[] = []
-vi.mock("sonner", () => ({
-    toast: (msg: string) => {
-        toastCalls.push(msg)
-    },
-}))
+vi.mock("sonner", () => {
+    const record = (msg: string) => { toastCalls.push(msg) }
+    return { toast: { success: record, error: record, warning: record, info: record } }
+})
 
 const changeLanguageCalls: string[] = []
 vi.mock("react-i18next", () => ({

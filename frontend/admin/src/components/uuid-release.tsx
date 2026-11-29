@@ -83,7 +83,7 @@ export function UUIDReleaseButton({
                     </Button>
                 </AlertDialogTrigger>
             )}
-            <AlertDialogContent className="max-h-[85dvh] w-[calc(100vw_-_2rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
+            <AlertDialogContent tone={done ? "success" : "confirm"} className="max-h-[85dvh] w-[calc(100vw_-_2rem)] max-w-md overflow-y-auto rounded-lg p-4 sm:p-6">
                 <AlertDialogHeader>
                     <AlertDialogTitle>
                         {done ? "认证信息已放行" : "确认整组放行？"}

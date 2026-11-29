@@ -84,7 +84,7 @@ export const InstallCommandsMenu = forwardRef<HTMLButtonElement, InstallCommands
                     )
                     toast.success("安装命令已复制")
                 } catch (e: Error | any) {
-                    toast(t("Error"), {
+                    toast.error(t("Error"), {
                         description: e.message,
                     })
                 } finally {

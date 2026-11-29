@@ -8,7 +8,7 @@ import { notifySessionExpired, cancelSessionRenewal } from "@/api/session-renewa
 
 vi.mock("@/api/user", () => ({ getProfile: vi.fn(), login: vi.fn(async () => {}) }))
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
-vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { dismiss: vi.fn() }) }))
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), dismiss: vi.fn() } }))
 const navigate = vi.hoisted(() => vi.fn())
 vi.mock("react-router-dom", () => ({ useNavigate: () => navigate }))
 let auth: ReturnType<typeof useAuth>

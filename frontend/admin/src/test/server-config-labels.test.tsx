@@ -11,7 +11,7 @@ vi.mock("react-i18next", async (importOriginal) => ({
     ...await importOriginal<typeof import("react-i18next")>(),
     useTranslation: () => ({ t: mocks.t }),
 }))
-vi.mock("sonner", () => ({ toast: vi.fn() }))
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 const baseline = {
     ip_report_period: 1800, report_delay: 3,
     hard_drive_partition_allowlist: [], nic_allowlist: {},

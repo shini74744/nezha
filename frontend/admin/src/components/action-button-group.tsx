@@ -37,7 +37,7 @@ export function ActionButtonGroup<E, U>({
         try {
             await fn([id])
         } catch (error: any) {
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: error.message,
             })
         }
@@ -51,7 +51,7 @@ export function ActionButtonGroup<E, U>({
                 <AlertDialogTrigger asChild>
                     <IconButton variant="destructive" icon="trash" className="text-white" />
                 </AlertDialogTrigger>
-                <AlertDialogContent className="sm:max-w-lg">
+                <AlertDialogContent tone="danger" className="sm:max-w-lg">
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t("ConfirmDeletion")}</AlertDialogTitle>
                         <AlertDialogDescription>
@@ -87,7 +87,7 @@ export function BlockButtonGroup<E, U>({
         try {
             await fn([id])
         } catch (error: any) {
-            toast(t("Error"), {
+            toast.error(t("Error"), {
                 description: error.message,
             })
         }
@@ -100,7 +100,7 @@ export function BlockButtonGroup<E, U>({
                 <AlertDialogTrigger asChild>
                     <IconButton variant="destructive" icon="ban" className="text-white" />
                 </AlertDialogTrigger>
-                <AlertDialogContent className="sm:max-w-lg">
+                <AlertDialogContent tone="warning" className="sm:max-w-lg">
                     <AlertDialogHeader>
                         <AlertDialogTitle>{t("ConfirmBlock")}</AlertDialogTitle>
                         <AlertDialogDescription>

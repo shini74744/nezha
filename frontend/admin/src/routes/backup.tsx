@@ -1,3 +1,4 @@
+import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { useEffect, useRef, useState } from "react"
 import useSWR from "swr"
 import { toast } from "sonner"
@@ -178,6 +179,7 @@ function TargetDialog({initial,onClose,onSaved}:{initial:BackupTarget|null;onClo
 }
 const initialPlan:BackupPlan={backup_type:"full",mode:"manual",interval_minutes:60,daily_time:"03:00",target_ids:[],next_at:null,encrypt:false}
 export default function BackupPage(){
+ const ask = useAdminConfirm()
  const {profile}=useAuth();const admin=profile?.role===0
  const [page,setPage]=useState(1)
  const {data,error,mutate}=useSWR(admin?"/api/v1/backup":null,backupOverview,{refreshInterval:2000,revalidateOnFocus:true})
@@ -201,8 +203,8 @@ export default function BackupPage(){
   await saveBackupPlan(plan,password);setPassword("");setConfirmPassword("");setDirty(false)
   const next=await mutate();if(next)setPlan(next.plan)
  }
- const runAction=(kind:string,run:BackupRun,target?:number)=>{
-  if(kind==="cancel"){if(!window.confirm("取消本轮备份？已经完成的目标文件会保留。"))return;void act(()=>cancelBackup(run.id),"已请求取消")}
+ const runAction=async (kind:string,run:BackupRun,target?:number)=>{
+  if(kind==="cancel"){if(!await ask("warning", "取消本轮备份？已经完成的目标文件会保留。"))return;void act(()=>cancelBackup(run.id),"已请求取消")}
   else void act(()=>startBackup(target?[target]:undefined,run.id),"已创建新的重试轮次")
  }
  if(!admin)return <div className={box}>仅管理员可以管理数据备份。</div>
@@ -226,7 +228,7 @@ export default function BackupPage(){
       <div className="flex items-start gap-3"><input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" aria-label={`选择备份目标 ${target.name}`} checked={plan.target_ids.includes(target.id)} onChange={e=>change("target_ids",e.target.checked?[...plan.target_ids,target.id]:plan.target_ids.filter(id=>id!==target.id))}/>
        <div className="min-w-0 flex-1"><div className="break-words font-medium">{target.name}</div><p className="mt-1 break-all text-xs text-muted-foreground">{target.host}:{target.port} · {target.user}</p><p className="mt-1 break-all text-xs text-muted-foreground">{target.directory}</p><p className="mt-1 text-xs text-muted-foreground">保留 {target.retain_count||15} 份</p>{target.setup_state==="installing"&&<p className="mt-1 text-sm text-primary" role="status">正在安装接收端…</p>}{target.setup_error&&<p className="mt-1 break-words text-sm text-red-600 dark:text-red-400">{target.setup_error}</p>}{target.fingerprint==="SHA256:pending"&&target.setup_state!=="installing"&&<p className="mt-1 text-xs text-amber-600">尚未完成对接</p>}</div>
       </div>
-      <div className="mt-2 flex justify-end gap-1"><Button variant="ghost" size="sm" disabled={!!data.active||busy||target.setup_state==="installing"} onClick={()=>setDialog(target)}>编辑</Button><Button variant="ghost" size="sm" disabled={!!data.active||busy||target.setup_state==="installing"} onClick={()=>{if(window.confirm(`删除“${target.name}”连接？服务器上的备份文件和账号会保留。`))void act(async()=>{await deleteBackupTarget(target.id);setPlan(p=>({...p,target_ids:p.target_ids.filter(id=>id!==target.id)}))},"目标已删除")}}>删除</Button></div>
+      <div className="mt-2 flex justify-end gap-1"><Button variant="ghost" size="sm" disabled={!!data.active||busy||target.setup_state==="installing"} onClick={()=>setDialog(target)}>编辑</Button><Button variant="ghost" size="sm" disabled={!!data.active||busy||target.setup_state==="installing"} onClick={async ()=>{if(await ask("danger", `删除“${target.name}”连接？服务器上的备份文件和账号会保留。`))void act(async()=>{await deleteBackupTarget(target.id);setPlan(p=>({...p,target_ids:p.target_ids.filter(id=>id!==target.id)}))},"目标已删除")}}>删除</Button></div>
      </div>)}
     </div>
    </section>

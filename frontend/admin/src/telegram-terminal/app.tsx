@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client"
 import { useEffect, useState } from "react"
 import { MemoryRouter } from "react-router-dom"
 import { SWRConfig } from "swr"
-import { Toaster } from "sonner"
+import { Toaster } from "@/components/ui/sonner"
 import { RefreshCw, Search, ArrowLeft, ShieldCheck } from "lucide-react"
 import { TerminalPage } from "@/components/terminal"
 import { Button } from "@/components/ui/button"
@@ -112,7 +112,7 @@ function App() {
                 </section>}
                 {authorized && selected && <TerminalPage key={selected.id} targetServerId={selected.id} telegram/>}
             </main>
-            <Toaster theme={theme} richColors position="top-center"/>
+            <Toaster theme={theme} position="top-center"/>
         </MemoryRouter>
     </SWRConfig>
 }
