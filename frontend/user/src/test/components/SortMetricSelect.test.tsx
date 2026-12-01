@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import SortMetricSelect from "@/components/SortMetricSelect";
-import { SORT_TYPES } from "@/context/sort-context";
+import { SORT_MENU_TYPES } from "@/context/sort-context";
 import { SortProvider } from "@/context/sort-provider";
 import { useSort } from "@/hooks/use-sort";
 import { renderWithProviders } from "@/test/utils";
@@ -34,7 +34,7 @@ describe("SortMetricSelect", () => {
 		renderMenu();
 		const trigger = screen.getByRole("button", { name: "Sort metric" });
 		await user.click(trigger);
-		expect(screen.getAllByRole("menuitemradio")).toHaveLength(SORT_TYPES.length);
+		expect(screen.getAllByRole("menuitemradio")).toHaveLength(SORT_MENU_TYPES.length);
 		expect(
 			screen.getByRole("menuitemradio", { name: "sort.types.default" }),
 		).toHaveAttribute("aria-checked", "true");

@@ -1,4 +1,8 @@
 {
+	"serverOverview": {
+		"cpuDistribution": "CPU 負荷分布",
+		"cpuBands": { "low": "低", "medium": "中", "high": "高" }
+	},
 	"sort": {
 		"label": "並び替え",
 		"types": {
@@ -9,6 +13,10 @@
 			"cpu": "CPU",
 			"mem": "メモリ",
 			"disk": "ディスク",
+			"disk_read": "ディスク読み込み",
+			"disk_write": "ディスク書き込み",
+			"tcp": "TCP 接続数",
+			"udp": "UDP 接続数",
 			"up": "アップロード",
 			"down": "ダウンロード",
 			"up_total": "総アップロード",

@@ -2,7 +2,6 @@ import { Server } from "lucide-react";
 import { GitHubIcon } from "@/components/Icon";
 import {
 	useEffect,
-	useMemo,
 	useState,
 	type ReactNode,
 	type CSSProperties,
@@ -159,22 +158,16 @@ export function NativeSpeed({
 	);
 }
 export { NativeTraffic } from "./traffic";
-export function NativeFooter() {
-	const f = useFeature("footer"),
-		tick = useTick(f.enabled ? 6000 : 0);
-// biome-ignore lint/correctness/useExhaustiveDependencies: The timer deliberately refreshes the decorative colors without changing the footer text.
-	const letters = useMemo(
-		() =>
-			Array.from(String(f.text)).map((c) => ({
-				c,
-				color:
-					"#" +
-					Math.floor(Math.random() * 16777215)
-						.toString(16)
-						.padStart(6, "0"),
-			})),
-		[f.text, tick],
+function FooterGradientText({ text }: { text: string }) {
+	return (
+		<span className="nz-footer-brand-text">
+			<span className="nz-footer-aurora">{text}</span>
+			<span className="nz-footer-sweep" aria-hidden="true">{text}</span>
+		</span>
 	);
+}
+export function NativeFooter() {
+	const f = useFeature("footer");
 
 	return (
 		<footer className="mx-auto w-full max-w-5xl px-4 pb-4 text-sm">
@@ -186,14 +179,7 @@ export function NativeFooter() {
 				className="nz-brand-footer"
 			>
 				<Server aria-hidden="true" className="nz-footer-icon" />
-				{letters.map(({ c, color }, i) => (
-					<span
-						key={tick + "-" + i}
-						style={{ "--letter": i, "--target-color": color } as CSSProperties}
-					>
-						{c}
-					</span>
-				))}
+				<FooterGradientText text={f.text} />
 			</a>
 			<a
 				href={f.poweredUrl}
@@ -201,7 +187,7 @@ export function NativeFooter() {
 				rel="noopener noreferrer"
 				className="nz-powered"
 			>
-				<GitHubIcon aria-hidden="true" fill="currentColor" className="nz-footer-icon" /> {f.poweredText}
+				<GitHubIcon aria-hidden="true" fill="currentColor" className="nz-footer-icon" /> <FooterGradientText text={f.poweredText} />
 			</a>
 			</FitFooterRow>
 		</footer>

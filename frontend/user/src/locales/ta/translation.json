@@ -28,6 +28,8 @@
 		"noMatchingServers": "தற்போதைய வடிப்பான்களுடன் பொருந்தும் சேவையகங்கள் எதுவும் இல்லை"
 	},
 	"serverOverview": {
+		"cpuDistribution": "CPU சுமை",
+		"cpuBands": { "low": "குறைவு", "medium": "நடுத்தரம்", "high": "அதிகம்" },
 		"swapUsage": "Swap பயன்பாடு",
 		"diskIO": "வட்டு I/O",
 		"diskRead": "வாசிப்பு",
@@ -148,6 +150,10 @@
 			"cpu": "CPU",
 			"mem": "நினைவகம்",
 			"disk": "வட்டு",
+			"disk_read": "வட்டு வாசிப்பு",
+			"disk_write": "வட்டு எழுதுதல்",
+			"tcp": "TCP இணைப்புகள்",
+			"udp": "UDP இணைப்புகள்",
 			"up": "பதிவேற்றம்",
 			"down": "பதிவிறக்கம்",
 			"up_total": "மொத்த பதிவேற்றம்",

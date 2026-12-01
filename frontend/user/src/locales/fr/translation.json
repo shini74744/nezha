@@ -1,4 +1,8 @@
 {
+	"serverOverview": {
+		"cpuDistribution": "Charge CPU",
+		"cpuBands": { "low": "Faible", "medium": "Moy.", "high": "Haute" }
+	},
 	"sort": {
 		"label": "Trier",
 		"types": {
@@ -9,6 +13,10 @@
 			"cpu": "CPU",
 			"mem": "Mémoire",
 			"disk": "Disque",
+			"disk_read": "Lecture disque",
+			"disk_write": "Écriture disque",
+			"tcp": "Connexions TCP",
+			"udp": "Connexions UDP",
 			"up": "Envoi",
 			"down": "Réception",
 			"up_total": "Total envoi",

@@ -16,6 +16,8 @@
 		"noMatchingServers": "没有符合当前筛选条件的服务器"
 	},
 	"serverOverview": {
+		"cpuDistribution": "CPU 负载分布",
+		"cpuBands": { "low": "低", "medium": "中", "high": "高" },
 		"swapUsage": "Swap 用量",
 		"diskIO": "硬盘读写",
 		"diskRead": "读取",
@@ -254,6 +256,10 @@
 			"cpu": "CPU",
 			"mem": "内存",
 			"disk": "磁盘",
+			"disk_read": "磁盘读取",
+			"disk_write": "磁盘写入",
+			"tcp": "TCP 连接数",
+			"udp": "UDP 连接数",
 			"up": "上传",
 			"down": "下载",
 			"up_total": "上传总量",

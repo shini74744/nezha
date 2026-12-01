@@ -109,18 +109,20 @@ function renderServerPage(
 		setNeedReconnect: vi.fn(),
 	};
 
-	return renderWithProviders(
+	const page = (value: Partial<WebSocketContextType>) => (
 		<SortProvider>
 			<StatusProvider>
 				<WebSocketContext.Provider
-					value={{ ...defaultWebsocketValue, ...websocketValue }}
+					value={{ ...defaultWebsocketValue, ...value }}
 				>
 					{withStatusControl && <StatusControl />}
 					<Servers backendError={backendError} presentation={presentation} afterContent={afterContent} />
 				</WebSocketContext.Provider>
 			</StatusProvider>
-		</SortProvider>,
+		</SortProvider>
 	);
+	const view = renderWithProviders(page(websocketValue));
+	return { ...view, updateWebsocket: (value: Partial<WebSocketContextType>) => view.rerender(page({ ...websocketValue, ...value })) };
 }
 
 function websocketPayload(servers: NezhaServer[]) {
@@ -195,6 +197,38 @@ describe("Servers page", () => {
 		expect(cards[1]).toHaveTextContent("40.0%");
 	});
 
+	it("shows signed TCP and UDP changes on successive comparable live reports", async () => {
+		const payload = (seconds: number, tcp: number, udp: number) => {
+			const data = websocketPayload([createServer({ id: 2, state: { tcp_conn_count: tcp, udp_conn_count: udp } })]);
+			return { ...data, now: data.now + seconds * 1000 };
+		};
+		const { container, updateWebsocket } = renderServerPage({ connected: true, lastData: payload(0, 200, 50) });
+		await screen.findByText("serverOverview.connections");
+		const change = (protocol: string) => [
+			container.querySelector(`[data-delta-sign="${protocol}"]`)?.textContent,
+			container.querySelector(`[data-delta-value="${protocol}"] > [aria-hidden]`)?.textContent,
+		];
+		expect(change("tcp")).toEqual(["", "—"]);
+		updateWebsocket({ lastData: payload(1, 700, 18) });
+		expect(change("tcp")).toEqual(["+", "500"]);
+		expect(change("udp")).toEqual(["-", "32"]);
+		updateWebsocket({ lastData: payload(2, 700, 18) });
+		expect(change("tcp")).toEqual(["", "0"]);
+		await userEvent.click(screen.getByTestId("group-Edge"));
+		expect(change("udp")).toEqual(["", "—"]);
+		updateWebsocket({ lastData: payload(3, 680, 21) });
+		expect(change("tcp")).toEqual(["-", "20"]);
+		expect(change("udp")).toEqual(["+", "3"]);
+		updateWebsocket({ connected: false, lastData: payload(3, 680, 21) });
+		expect(change("tcp")).toEqual(["", "—"]);
+		updateWebsocket({ connected: true, lastData: payload(3, 680, 21) });
+		updateWebsocket({ lastData: payload(4, 900, 100) });
+		expect(change("tcp")).toEqual(["", "—"]);
+		updateWebsocket({ lastData: payload(5, 901, 99) });
+		expect(change("tcp")).toEqual(["+", "1"]);
+		expect(change("udp")).toEqual(["-", "1"]);
+	});
+
 	it("shows unavailable values when no online node has measurements", async () => {
 		const { container } = renderServerPage({ connected: true, lastData: websocketPayload([]) });
 		await screen.findByText("serverOverview.connections");
@@ -218,6 +252,41 @@ describe("Servers page", () => {
 		expect(container.querySelector('[data-disk-rate-value="write"]')).toHaveTextContent("0 B/s");
 	});
 
+	it("switches the CPU card, filters at the threshold boundaries, and follows live group reports", async () => {
+		const idle = createServer({ id: 1, name: "idle", state: { cpu: undefined } });
+		const middle = createServer({ id: 2, name: "middle", state: { cpu: 50 } });
+		const high = createServer({ id: 3, name: "high", state: { cpu: 80 } });
+		const offline = createServer({ id: 4, name: "offline", last_active: "2024-12-31T23:59:00Z", state: { cpu: 95 } });
+		const { updateWebsocket, container } = renderServerPage({ connected: true, lastData: websocketPayload([idle, middle, high, offline]) });
+		const user = userEvent.setup();
+		const toggle = await screen.findByRole("button", { name: "serverOverview.averageCpu" });
+		const band = (name: string) => screen.getByRole("button", { name: new RegExp(`serverOverview.cpuBands.${name}`) });
+		const names = () => screen.queryAllByTestId("server-card").map(card => card.textContent);
+		await user.click(toggle);
+		expect(band("low")).toHaveTextContent("1");
+		expect(band("medium")).toHaveTextContent("1");
+		expect(band("high")).toHaveTextContent("1");
+		await user.click(band("high"));
+		expect(names()).toEqual(["high"]);
+		expect(band("high")).toHaveAttribute("aria-pressed", "true");
+		const cooled = { ...high, state: { ...high.state, cpu: 79.9 } };
+		updateWebsocket({ lastData: websocketPayload([idle, middle, cooled, offline]) });
+		expect(names()).toEqual([]);
+		await user.click(band("high"));
+		expect(names()).toHaveLength(4);
+		await user.click(band("medium"));
+		expect(names()).toEqual(["middle", "high"]);
+		await user.click(await screen.findByTestId("group-Edge"));
+		expect(names()).toEqual(["middle"]);
+		expect(band("low")).toBeDisabled();
+		expect(band("medium")).toHaveTextContent("1");
+		await user.click(toggle);
+		expect(toggle).toHaveAccessibleName("serverOverview.averageCpu");
+		expect(container.querySelector("[data-cpu-band]")).toBeNull();
+		await user.click(screen.getByTestId("group-All"));
+		expect(names()).toHaveLength(4);
+	});
+
 	it("switches capacity cards independently and limits alternate metrics to reporting online nodes in the group", async () => {
 		const gib = 1024 ** 3;
 		const first = createServer({ host: { swap_total: 2 * gib }, state: { swap_used: gib, disk_io_available: true, disk_read_speed: 128, disk_write_speed: 2 * 1024 ** 2 } });
@@ -227,6 +296,8 @@ describe("Servers page", () => {
 		const { container } = renderServerPage({ connected: true, lastData: websocketPayload([first, second, stale, reader]) });
 		const memory = await screen.findByRole("button", { name: "serverOverview.memoryUsage" });
 		const disk = screen.getByRole("button", { name: "serverOverview.diskUsage" });
+		expect(memory).not.toHaveAttribute("title");
+		expect(disk).not.toHaveAttribute("title");
 		await userEvent.click(memory);
 		expect(memory).toHaveAccessibleName("serverOverview.swapUsage");
 		expect(disk).toHaveAccessibleName("serverOverview.diskUsage");
@@ -234,6 +305,7 @@ describe("Servers page", () => {
 		const metrics = container.querySelectorAll("[data-resource-overview] dd:first-of-type");
 		expect(metrics[2]).toHaveTextContent("1.0GiB");
 		expect(disk).toHaveAccessibleName("serverOverview.diskIO");
+		expect(container.querySelector("[data-resource-overview] [title]")).toBeNull();
 		expect(container.querySelector('[data-disk-rate-value="read"]')).toHaveTextContent("512 B/s");
 		expect(container.querySelector('[data-disk-rate-value="write"]')).toHaveTextContent("2.0 MiB/s");
 		await userEvent.click(await screen.findByTestId("group-Edge"));
@@ -437,12 +509,74 @@ describe("Servers page", () => {
 			lastData: websocketPayload([lowCpu, highCpu]),
 		});
 
-		await user.click(screen.getByRole("button", { name: "Sort metric" }));
+		const trigger = screen.getByRole("button", { name: "Sort metric" });
+		expect(trigger).not.toHaveAttribute("data-sort-active");
+		await user.click(trigger);
 		await user.click(screen.getByRole("menuitemradio", { name: "sort.types.cpu" }));
+		expect(trigger).toHaveAttribute("data-sort-active", "true");
 		expect(screen.getAllByTestId("server-card")[0]).toHaveTextContent("beta");
 
 		await user.click(screen.getByLabelText("Toggle sort direction"));
 		expect(screen.getAllByTestId("server-card")[0]).toHaveTextContent("alpha");
+		expect(trigger).toHaveAttribute("data-sort-active", "true");
+		await user.click(trigger);
+		await user.click(screen.getByRole("menuitemradio", { name: "sort.types.default" }));
+		expect(trigger).not.toHaveAttribute("data-sort-active");
+	});
+
+	it("cycles one disk menu entry and reorders live reports by the selected I/O rate", async () => {
+		const reader = createServer({ id: 1, name: "reader", state: { disk_used: 30, disk_io_available: true, disk_read_speed: 90, disk_write_speed: 3 } });
+		const writer = createServer({ id: 2, name: "writer", state: { disk_used: 90, disk_io_available: true, disk_read_speed: 20, disk_write_speed: 80 } });
+		const idle = createServer({ id: 3, name: "idle", state: { disk_used: 10, disk_io_available: true } });
+		const missing = createServer({ id: 4, name: "missing", state: { disk_used: 60, disk_io_available: false, disk_read_speed: 999 } });
+		const offline = createServer({ id: 5, name: "offline", last_active: "2024-12-31T23:59:00Z", state: { disk_io_available: true, disk_read_speed: 999 } });
+		const reports = [offline, missing, idle, reader, writer];
+		const { updateWebsocket } = renderServerPage({ connected: true, lastData: websocketPayload(reports) });
+		const user = userEvent.setup();
+		const trigger = await screen.findByRole("button", { name: "Sort metric" });
+		const selectDisk = async () => {
+			await user.click(trigger);
+			await user.click(screen.getByRole("menuitemradio", { name: /^sort\.types\.disk/ }));
+		};
+		const names = () => screen.getAllByTestId("server-card").map(card => card.textContent);
+		await selectDisk();
+		expect(names()).toEqual(["writer", "missing", "reader", "idle", "offline"]);
+		await selectDisk();
+		expect(trigger).toHaveTextContent("sort.types.disk_read");
+		expect(names()).toEqual(["reader", "writer", "idle", "missing", "offline"]);
+		await selectDisk();
+		expect(trigger).toHaveTextContent("sort.types.disk_write");
+		expect(names()).toEqual(["writer", "reader", "idle", "missing", "offline"]);
+
+		const fasterReader = { ...reader, state: { ...reader.state, disk_write_speed: 200 } };
+		updateWebsocket({ lastData: websocketPayload([offline, missing, idle, fasterReader, writer]) });
+		expect(names()).toEqual(["reader", "writer", "idle", "missing", "offline"]);
+		await user.click(screen.getByLabelText("Toggle sort direction"));
+		expect(names()).toEqual(["idle", "writer", "reader", "missing", "offline"]);
+		await selectDisk();
+		expect(names()).toEqual(["idle", "reader", "missing", "writer", "offline"]);
+	});
+
+	it("sorts live TCP and UDP counts independently, keeping offline nodes last", async () => {
+		const alpha = createServer({ id: 1, name: "alpha", state: { tcp_conn_count: 200, udp_conn_count: 2 } });
+		const beta = createServer({ id: 2, name: "beta", state: { tcp_conn_count: 9, udp_conn_count: 50 } });
+		const idle = createServer({ id: 3, name: "idle", state: { tcp_conn_count: 0, udp_conn_count: 0 } });
+		const offline = createServer({ id: 4, name: "offline", last_active: "2024-12-31T23:59:00Z", state: { tcp_conn_count: 999, udp_conn_count: 999 } });
+		const { updateWebsocket } = renderServerPage({ connected: true, lastData: websocketPayload([offline, idle, beta, alpha]) });
+		const user = userEvent.setup();
+		const trigger = await screen.findByRole("button", { name: "Sort metric" });
+		const names = () => screen.getAllByTestId("server-card").map(card => card.textContent);
+		await user.click(trigger);
+		await user.click(screen.getByRole("menuitemradio", { name: "sort.types.tcp" }));
+		expect(names()).toEqual(["alpha", "beta", "idle", "offline"]);
+		await user.click(trigger);
+		await user.click(screen.getByRole("menuitemradio", { name: "sort.types.udp" }));
+		expect(names()).toEqual(["beta", "alpha", "idle", "offline"]);
+		await user.click(screen.getByLabelText("Toggle sort direction"));
+		expect(names()).toEqual(["idle", "alpha", "beta", "offline"]);
+		const changed = { ...alpha, state: { ...alpha.state, udp_conn_count: 70 } };
+		updateWebsocket({ lastData: websocketPayload([changed, idle, beta, offline]) });
+		expect(names()).toEqual(["idle", "beta", "alpha", "offline"]);
 	});
 
 	it("keeps name sorting independent from online status", async () => {

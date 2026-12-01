@@ -19,6 +19,8 @@
 		"processing": "Procesando..."
 	},
 	"serverOverview": {
+		"cpuDistribution": "Carga da CPU",
+		"cpuBands": { "low": "Baixa", "medium": "Media", "high": "Alta" },
 		"totalServers": "Servidores totais",
 		"onlineServers": "Servidores en liña",
 		"offlineServers": "Servidores desconectados",
@@ -144,6 +146,10 @@
 			"cpu": "CPU",
 			"mem": "Memoria",
 			"disk": "Disco",
+			"disk_read": "Lectura de disco",
+			"disk_write": "Escritura de disco",
+			"tcp": "Conexións TCP",
+			"udp": "Conexións UDP",
 			"up": "Subida",
 			"down": "Baixada",
 			"up_total": "Subida total",

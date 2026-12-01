@@ -16,6 +16,8 @@
 		"noMatchingServers": "No servers match the current filters"
 	},
 	"serverOverview": {
+		"cpuDistribution": "CPU load",
+		"cpuBands": { "low": "Low", "medium": "Mid", "high": "High" },
 		"swapUsage": "Swap usage",
 		"diskIO": "Disk I/O",
 		"diskRead": "Read",
@@ -253,6 +255,10 @@
 			"cpu": "CPU",
 			"mem": "Mem",
 			"disk": "Disk",
+			"disk_read": "Disk read",
+			"disk_write": "Disk write",
+			"tcp": "TCP connections",
+			"udp": "UDP connections",
 			"up": "Up",
 			"down": "Down",
 			"up_total": "Up Total",

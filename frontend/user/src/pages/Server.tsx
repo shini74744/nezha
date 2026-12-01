@@ -15,7 +15,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type Compon
 import { useTranslation } from "react-i18next";
 import GlobalMap from "@/components/GlobalMap";
 import {NativeDesktopSponsor} from "@appearance/site/native-sponsor";
-import {useFeature} from "@appearance/site/context";
+import {useAppearance, useFeature} from "@appearance/site/context";
+import { visibleResourceCards } from "@appearance/shared/resource-cards";
+import { useDoraResourceCards } from "@appearance/themes/doraemon/Appearance";
+import { cpuBandFor, type CpuView } from "@/components/CpuDistribution";
 import GroupSwitch from "@/components/GroupSwitch";
 import { Loader } from "@/components/loading/Loader";
 import ServerCard from "@appearance/cards/ServerCard";
@@ -172,6 +175,20 @@ export default function Servers({
  }, [lastData]);
 
 	const { status, setStatus } = useStatus();
+	const [cpuView, setCpuView] = useState<CpuView>("average");
+	const standardCards = useAppearance().features.resourceCards;
+	const doraCards = useDoraResourceCards();
+	const visibleCards = visibleResourceCards(import.meta.env.VITE_THEME_VARIANT === "doraemon" ? doraCards : standardCards);
+	const cpuVisible = !!displaySettings?.data?.config && visibleCards.includes("averageCpu");
+	const cpuBand = cpuVisible && status !== "offline" && cpuView !== "average" && cpuView !== "distribution" ? cpuView : null;
+	useEffect(() => {
+		if (!cpuVisible) setCpuView("average");
+		else if (status === "offline") setCpuView(view => view === "average" ? view : "distribution");
+	}, [cpuVisible, status]);
+	const changeCpuView = (view: CpuView) => {
+		if (status === "offline" && view !== "average" && view !== "distribution") setStatus("online");
+		setCpuView(view);
+	};
 	const [showMap, setShowMap] = useState<string>(() => presentation ? "0" : window.ForceShowMap ? "1" : safeLocalStorage.getItem(preference("showMap")) || "0");
 	const [inline, setInline] = useState<string>(() => window.innerWidth < 768 ? "0" : window.ForceCardInline ? "1" : safeLocalStorage.getItem(preference("inline")) || "0");
 	const [currentGroup, setCurrentGroup] = useState<string>(() => safeSessionStorage.getItem(preference("selectedGroup")) || "All");
@@ -288,7 +305,7 @@ export default function Servers({
 		upSpeed,
 	} = useMemo(() => {
 		const resources: ResourceTotals = {
-			tcp: 0, udp: 0, cpuSum: 0, samples: 0,
+			tcp: 0, udp: 0, reporters: [], cpuSum: 0, samples: 0, cpuBands: { low: 0, medium: 0, high: 0 },
 			memUsed: 0, memTotal: 0, diskUsed: 0, diskTotal: 0,
 			swapUsed: 0, swapTotal: 0, swapHosts: 0, readSpeed: 0, writeSpeed: 0, ioHosts: 0,
 		};
@@ -344,7 +361,9 @@ export default function Servers({
 			if (!state) continue;
 			// Zero-valued metrics are omitted from the Agent's JSON.
 			resources.samples += 1;
+			resources.reporters.push(server.id);
 			resources.cpuSum += state.cpu ?? 0;
+			resources.cpuBands[cpuBandFor(state.cpu)]++;
 			resources.tcp += state.tcp_conn_count ?? 0;
 			resources.udp += state.udp_conn_count ?? 0;
 			if (host?.mem_total > 0) {
@@ -369,12 +388,15 @@ export default function Servers({
 			}
 		}
 
+		// A display-order change is still the same set of reporting machines.
+		resources.reporters.sort((a, b) => a - b);
 		const statusFilteredServers =
-			status === "all"
+			status === "all" && !cpuBand
 				? groupFilteredServers
-				: groupFilteredServers.filter((item) =>
-						status === "online" ? item.online : !item.online,
-					);
+				: groupFilteredServers.filter(({ online, server }) => {
+						if (status === "online" && !online || status === "offline" && online) return false;
+						return !cpuBand || (online && server.state && cpuBandFor(server.state.cpu) === cpuBand);
+					});
 
 		if (sortType === "default") {
 			const onlineServers: NezhaServer[] = [];
@@ -441,6 +463,23 @@ export default function Servers({
 							b.server.host?.disk_total,
 						);
 					break;
+				case "disk read":
+				case "disk write": {
+					const aReports = !!a.server.state?.disk_io_available;
+					const bReports = !!b.server.state?.disk_io_available;
+					if (aReports !== bReports) return aReports ? -1 : 1;
+					if (!aReports) return 0;
+					const field = sortType === "disk read" ? "disk_read_speed" : "disk_write_speed";
+					// The Agent omits zero rates from reports.
+					comparison = (a.server.state[field] ?? 0) - (b.server.state[field] ?? 0);
+					break;
+				}
+				case "tcp":
+				case "udp": {
+					const field = sortType === "tcp" ? "tcp_conn_count" : "udp_conn_count";
+					comparison = (a.server.state?.[field] ?? 0) - (b.server.state?.[field] ?? 0);
+					break;
+				}
 				case "up":
 					comparison =
 						(a.server.state?.net_out_speed ?? 0) -
@@ -477,6 +516,7 @@ export default function Servers({
 		currentGroup,
 		groupServerIdSets,
 		nezhaWsData,
+		cpuBand,
 		sortOrder,
 		sortType,
 		status,
@@ -531,7 +571,8 @@ export default function Servers({
 				upSpeed={upSpeed}
 				downSpeed={downSpeed}
 			/>
-			{displaySettings?.data?.config && <ResourceOverview totals={resources} online={onlineServers} />}
+			{displaySettings?.data?.config && <ResourceOverview totals={resources} online={onlineServers} visible={visibleCards}
+				cpuView={cpuView} onCpuViewChange={changeCpuView} group={currentGroup} time={nezhaWsData.now} connected={connected} />}
 			<div
 				hidden={!hasServers}
 				className={cn("flex mt-6 items-center justify-between gap-2 server-overview-controls",{"nz-controls-with-sponsor":sponsorFeature.enabled&&sponsorFeature.desktop})}

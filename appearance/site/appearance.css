@@ -118,9 +118,60 @@
 	transform: scale(1.1);
 	border: 1px solid currentColor;
 }
-.nz-brand-footer span {
-	animation: nz-footer-color 1s ease forwards;
-	animation-delay: calc(var(--letter) * 0.2s);
+.nz-footer-brand-text {
+	display: inline-block;
+	position: relative;
+	--nz-footer-pink: #c679c4;
+	--nz-footer-red: #fa3d1d;
+	--nz-footer-amber: #ffb005;
+	--nz-footer-violet: #8b5cf6;
+	--nz-footer-blue: #0358f7;
+}
+.nz-footer-sweep { display: none; }
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+	.nz-footer-aurora, .nz-footer-sweep {
+		-webkit-background-clip: text;
+		background-clip: text;
+		color: transparent;
+		-webkit-text-fill-color: transparent;
+	}
+	.nz-footer-aurora {
+		display: block;
+		background-image: linear-gradient(135deg, var(--nz-footer-pink) 0%, var(--nz-footer-red) 20%, var(--nz-footer-amber) 40%, var(--nz-footer-violet) 60%, var(--nz-footer-blue) 80%, var(--nz-footer-pink) 100%);
+		background-size: 250% 250%;
+		background-position: 0% 50%;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.nz-footer-aurora {
+			animation: nz-footer-appear 1s ease-in-out 1.9s both, nz-footer-flow 8s ease-in-out infinite;
+		}
+		.nz-footer-sweep {
+			display: block;
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			user-select: none;
+			background-image: linear-gradient(110deg, currentColor 0%, currentColor 25%, var(--nz-footer-pink) 35%, var(--nz-footer-red) 42.5%, var(--nz-footer-amber) 50%, var(--nz-footer-violet) 57.5%, var(--nz-footer-blue) 65%, currentColor 75%, currentColor 100%);
+			background-size: 250% 100%;
+			animation: nz-footer-sweep 2.5s cubic-bezier(.35, 0, .25, 1) .2s both, nz-footer-appear .8s ease-in-out 2s reverse forwards;
+		}
+	}
+}
+@media (forced-colors: active) {
+	.nz-footer-brand-text .nz-footer-aurora { background: none; -webkit-text-fill-color: LinkText; animation: none; }
+	.nz-footer-brand-text .nz-footer-sweep { display: none; }
+}
+@keyframes nz-footer-flow {
+	0%, 100% { background-position: 0% 50%; }
+	50% { background-position: 100% 50%; }
+}
+@keyframes nz-footer-appear {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@keyframes nz-footer-sweep {
+	from { background-position: 250% 0; }
+	to { background-position: -150% 0; }
 }
 .nz-footer-icon {display:inline-block;width:1em;height:1em;vertical-align:-0.125em;margin-right:6px;flex-shrink:0;}
 .nz-powered {
@@ -134,14 +185,6 @@
 .nz-powered:hover {
 	text-decoration: underline !important;
 	opacity: 0.8;
-}
-@keyframes nz-footer-color {
-	from {
-		color: inherit;
-	}
-	to {
-		color: var(--target-color);
-	}
 }
 @keyframes nz-footer-fade {
 	0% {
@@ -204,7 +247,6 @@
 	.nz-name-online,
 	.nz-name-offline,
 	.nz-speed,
-	.nz-brand-footer span,
 	.nz-powered {
 		animation: none;
 	}

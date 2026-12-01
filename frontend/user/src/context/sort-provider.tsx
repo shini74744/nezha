@@ -45,6 +45,7 @@ export function SortProvider({ children }: { children: ReactNode }) {
 		};
 
 		applyForcedSort();
+		if (window.ForceSortType || window.ForceSortOrder) return;
 
 		let retryCount = 0;
 		const intervalId = window.setInterval(() => {

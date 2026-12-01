@@ -1,19 +1,6 @@
 import { createContext } from "react";
 
-export type SortType =
-	| "default"
-	| "name"
-	| "uptime"
-	| "system"
-	| "cpu"
-	| "mem"
-	| "disk"
-	| "up"
-	| "down"
-	| "up total"
-	| "down total";
-
-export const SORT_TYPES: SortType[] = [
+export const SORT_MENU_TYPES = [
 	"default",
 	"name",
 	"uptime",
@@ -21,11 +8,22 @@ export const SORT_TYPES: SortType[] = [
 	"cpu",
 	"mem",
 	"disk",
+	"tcp",
+	"udp",
 	"up",
 	"down",
 	"up total",
 	"down total",
-];
+] as const;
+
+export const NEXT_DISK_SORT = {
+	disk: "disk read",
+	"disk read": "disk write",
+	"disk write": "disk",
+} as const;
+
+export type SortType = (typeof SORT_MENU_TYPES)[number] | keyof typeof NEXT_DISK_SORT;
+export const SORT_TYPES: SortType[] = [...SORT_MENU_TYPES, "disk read", "disk write"];
 
 export type SortOrder = "asc" | "desc";
 

@@ -14,6 +14,8 @@
 		"websocketConnected": "WebSocket terhubung"
 	},
 	"serverOverview": {
+		"cpuDistribution": "Beban CPU",
+		"cpuBands": { "low": "Rendah", "medium": "Sedang", "high": "Tinggi" },
 		"totalServers": "Jumlah Server",
 		"onlineServers": "Online Server",
 		"offlineServers": "Offline Server",
@@ -34,6 +36,10 @@
 			"cpu": "CPU",
 			"mem": "Memori",
 			"disk": "Disk",
+			"disk_read": "Baca disk",
+			"disk_write": "Tulis disk",
+			"tcp": "Koneksi TCP",
+			"udp": "Koneksi UDP",
 			"up": "Upload",
 			"down": "Download",
 			"up_total": "Total upload",

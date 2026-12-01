@@ -49,6 +49,8 @@
 		"processing": "Обробка..."
 	},
 	"serverOverview": {
+		"cpuDistribution": "Навантаження ЦП",
+		"cpuBands": { "low": "Низ.", "medium": "Сер.", "high": "Вис." },
 		"totalServers": "Всього Серверів",
 		"onlineServers": "Сервери в мережі",
 		"offlineServers": "Сервери не в мережі",
@@ -80,6 +82,10 @@
 			"cpu": "CPU",
 			"mem": "Пам'ять",
 			"disk": "Диск",
+			"disk_read": "Читання диска",
+			"disk_write": "Запис на диск",
+			"tcp": "TCP-з’єднання",
+			"udp": "UDP-з’єднання",
 			"up": "Завантаження",
 			"down": "Скачування",
 			"up_total": "Завантажено",
