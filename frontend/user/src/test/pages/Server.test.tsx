@@ -165,6 +165,88 @@ describe("Servers page", () => {
 		});
 	});
 
+	it("summarizes online reports from the visible inventory and selected group", async () => {
+		const gib = 1024 ** 3;
+		const first = createServer({
+			state: { cpu: 0, mem_used: gib, disk_used: 4 * gib },
+			host: { mem_total: 2 * gib, disk_total: 8 * gib },
+		});
+		const second = createServer({
+			id: 2, state: { cpu: 40, tcp_conn_count: 3, udp_conn_count: 2, mem_used: 2 * gib, disk_used: gib },
+			host: { mem_total: 8 * gib, disk_total: 12 * gib },
+		});
+		const stale = createServer({ id: 3, last_active: "2024-12-31T23:59:00Z" });
+		const hidden = createServer({ id: 4, state: { cpu: 99, tcp_conn_count: 999 } });
+		const visible = [first, second, stale];
+		const { container } = renderServerPage({
+			connected: true,
+			lastData: websocketPayload([...visible, hidden]),
+			inventoryData: websocketPayload(visible),
+		});
+		await screen.findByText("serverOverview.connections");
+		const cards = container.querySelectorAll("[data-resource-overview] > [data-ui-card]");
+		expect(cards).toHaveLength(4);
+		expect(cards[0]).toHaveTextContent("17ConnTCP 11 · UDP 6");
+		expect(cards[1]).toHaveTextContent("20.0%");
+		expect(cards[2]).toHaveTextContent("3.0GiB");
+		expect(cards[3]).toHaveTextContent("5.0GiB");
+		await userEvent.click(await screen.findByTestId("group-Edge"));
+		expect(cards[0]).toHaveTextContent("5ConnTCP 3 · UDP 2");
+		expect(cards[1]).toHaveTextContent("40.0%");
+	});
+
+	it("shows unavailable values when no online node has measurements", async () => {
+		const { container } = renderServerPage({ connected: true, lastData: websocketPayload([]) });
+		await screen.findByText("serverOverview.connections");
+		const values = container.querySelectorAll("[data-resource-overview] dd:first-of-type");
+		expect(Array.from(values, (value) => value.textContent)).toEqual(["—", "—", "—", "—"]);
+		await userEvent.click(screen.getByRole("button", { name: "serverOverview.memoryUsage" }));
+		await userEvent.click(screen.getByRole("button", { name: "serverOverview.diskUsage" }));
+		expect(values[2]).toHaveTextContent("—");
+		expect(container.querySelector('[data-disk-rate-value="read"]')).toHaveTextContent("—");
+		expect(container.querySelector('[data-disk-rate-value="write"]')).toHaveTextContent("—");
+	});
+
+	it("recognizes idle disk I/O and allocated but unused swap", async () => {
+		const node = createServer({ host: { swap_total: 1024 ** 3 }, state: { disk_io_available: true, disk_write_speed: undefined, swap_used: 0 } });
+		const { container } = renderServerPage({ connected: true, lastData: websocketPayload([node]) });
+		await userEvent.click(await screen.findByRole("button", { name: "serverOverview.memoryUsage" }));
+		await userEvent.click(screen.getByRole("button", { name: "serverOverview.diskUsage" }));
+		const values = container.querySelectorAll("[data-resource-overview] dd:first-of-type");
+		expect(values[2]).toHaveTextContent("0KiB");
+		expect(container.querySelector('[data-disk-rate-value="read"]')).toHaveTextContent("0 B/s");
+		expect(container.querySelector('[data-disk-rate-value="write"]')).toHaveTextContent("0 B/s");
+	});
+
+	it("switches capacity cards independently and limits alternate metrics to reporting online nodes in the group", async () => {
+		const gib = 1024 ** 3;
+		const first = createServer({ host: { swap_total: 2 * gib }, state: { swap_used: gib, disk_io_available: true, disk_read_speed: 128, disk_write_speed: 2 * 1024 ** 2 } });
+		const second = createServer({ id: 2, host: { swap_total: 0 }, state: { disk_io_available: false, disk_read_speed: 99000, disk_write_speed: 40000 } });
+		const reader = createServer({ id: 4, host: { swap_total: 0 }, state: { disk_io_available: true, disk_read_speed: 384, disk_write_speed: 0 } });
+		const stale = createServer({ id: 3, last_active: "2024-12-31T23:59:00Z", host: { swap_total: 100 * gib }, state: { swap_used: 90 * gib, disk_io_available: true, disk_write_speed: gib } });
+		const { container } = renderServerPage({ connected: true, lastData: websocketPayload([first, second, stale, reader]) });
+		const memory = await screen.findByRole("button", { name: "serverOverview.memoryUsage" });
+		const disk = screen.getByRole("button", { name: "serverOverview.diskUsage" });
+		await userEvent.click(memory);
+		expect(memory).toHaveAccessibleName("serverOverview.swapUsage");
+		expect(disk).toHaveAccessibleName("serverOverview.diskUsage");
+		await userEvent.click(disk);
+		const metrics = container.querySelectorAll("[data-resource-overview] dd:first-of-type");
+		expect(metrics[2]).toHaveTextContent("1.0GiB");
+		expect(disk).toHaveAccessibleName("serverOverview.diskIO");
+		expect(container.querySelector('[data-disk-rate-value="read"]')).toHaveTextContent("512 B/s");
+		expect(container.querySelector('[data-disk-rate-value="write"]')).toHaveTextContent("2.0 MiB/s");
+		await userEvent.click(await screen.findByTestId("group-Edge"));
+		expect(metrics[2]).toHaveTextContent("0B");
+		expect(container.querySelector('[data-disk-rate-value="read"]')).toHaveTextContent("—");
+		expect(container.querySelector('[data-disk-rate-value="write"]')).toHaveTextContent("—");
+		await userEvent.click(memory);
+		await userEvent.click(disk);
+		expect(memory).toHaveAccessibleName("serverOverview.memoryUsage");
+		expect(disk).toHaveAccessibleName("serverOverview.diskUsage");
+		expect(container.querySelector("[data-disk-rates]")).toBeNull();
+	});
+
  it.each([false,true])("keeps themed bottom hidden before the first payload (connected=%s)", connected => {
   renderServerPage({connected,lastData:null},{presentation:doraemonPresentation,afterContent:<aside>Ready bottom</aside>});
   expect(screen.getByText("Loading")).toBeInTheDocument();

@@ -32,7 +32,9 @@ describe("other legacy appearance parity",()=>{
   const view=render(<WebSocketContext.Provider value={loadedSocket}><AppearanceProvider raw={JSON.stringify(config())}><NativeFooterIP/></AppearanceProvider></WebSocketContext.Provider>);
   const node=view.container.querySelector<HTMLElement>("[data-native-footer-ip]")!;
   act(()=>vi.advanceTimersByTime(300));expect(node.dataset.visible).toBe("true");
-  expect(node.style.transform).toBe("translateX(-50%) translateY(0px)");
+  expect(node).toHaveClass("nz-footer-network");
+  expect(node.style.transform).toBe("translateX(-50%)");
+  expect(node).toHaveAttribute("aria-hidden","false");
   expect(view.queryByText("独立查看 ↗")).toBeNull();
   vi.stubGlobal("scrollY",0);act(()=>window.dispatchEvent(new Event("scroll")));
   expect(node.dataset.visible).toBe("false");

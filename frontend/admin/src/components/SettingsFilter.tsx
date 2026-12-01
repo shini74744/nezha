@@ -8,7 +8,9 @@ export const appearanceGroups = [
     { id: "data", label: "数据与工具" },
     { id: "effects", label: "动画与特效" },
 ]
+export const siteAppearanceGroups = [...appearanceGroups, { id: "cards", label: "扩展卡片" }]
 const sections: Record<string, string[]> = {
+    cards: ["resourceCards"],
     brand: [
         "branding",
         "brand",

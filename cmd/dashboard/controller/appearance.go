@@ -92,7 +92,7 @@ func validateAppearance(raw []byte) (string, error) {
 	if doc.Version != 1 || doc.Features == nil {
 		return "", errors.New("invalid appearance schema version or features")
 	}
-	allowed := map[string]bool{}
+	allowed := map[string]bool{"resourceCards": true}
 	for _, key := range []string{"branding", "dark", "runtime", "greeting", "clock", "background", "video", "sponsor", "visitorIP", "footerIP", "quote", "counter", "font", "traffic", "speed", "nameColor", "links", "hideControls", "protection", "footer", "sideImage", "network", "snow", "fragments", "heart", "sakura", "stars", "live2d", "analytics", "peakCut"} {
 		allowed[key] = true
 	}

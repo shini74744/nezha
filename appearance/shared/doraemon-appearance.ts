@@ -1,4 +1,6 @@
 // The Doraemon scope never imports or rewrites the default theme's settings.
+import manifest from "../defaults/manifest.json";
+const resourceDefinition = manifest.find(d => d.key === "resourceCards")!;
 export const doraemonDefinitions = [
  {key:"traffic",title:"流量进度条",description:"本期用量、周期和进度条；不影响实时网速与累计流量。",defaults:{enabled:true,toggleInterval:5000},labels:{toggleInterval:"信息轮换间隔（毫秒）"},constraints:{toggleInterval:[1000,60000]}},
  {key:"friendsBanner",title:"伙伴同框",description:"顶部展示哆啦 A 梦、大雄、静香、胖虎和小夫，手机保留全部五位伙伴。",defaults:{enabled:true},labels:{},constraints:{}},
@@ -8,6 +10,7 @@ export const doraemonDefinitions = [
  {key:"speedColor",title:"速率颜色",description:"顶部与服务器卡片复用上传红色、下载蓝色的速率颜色规则；白天加深保证清晰，不改变单位与布局，不影响默认主题。",defaults:{enabled:true},labels:{},constraints:{}},
  {key:"speedAnimation",title:"高速率动画特效",description:"顶部与服务器卡片沿用原有速率分档，显示发光、闪动与背景脉动；独立于速率颜色，屏幕外暂停，并尊重设备减少动态效果设置。",defaults:{enabled:true},labels:{},constraints:{}},
  {key:"cardGadgets",title:"卡片秘密道具",description:"按服务器 ID 稳定分配动画道具，图标与名称一一对应，刷新、排序不更换。",defaults:{enabled:true},labels:{},constraints:{}},
+ {...resourceDefinition, key:"resourceCards"},
 ] as const;
 export type DoraemonFeature = typeof doraemonDefinitions[number]["key"];
 export type DoraemonConfig = {version:1;enabled:boolean;features:Record<string,{enabled:boolean;[key:string]:unknown}>};

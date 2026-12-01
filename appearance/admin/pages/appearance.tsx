@@ -4,7 +4,8 @@ import { AppearanceOptionsSettings } from "@appearance/admin/components/appearan
 import { FetcherMethod, fetcher } from "@/api/api"
 import AppearancePreview from "@appearance/admin/components/AppearancePreview"
 import SettingHelp from "@/components/SettingHelp"
-import SettingsFilter, { appearanceGroups, matchesSetting } from "@/components/SettingsFilter"
+import SettingsFilter, { siteAppearanceGroups, matchesSetting } from "@/components/SettingsFilter"
+import { ResourceCardSettings } from "@appearance/admin/components/resource-card-settings"
 import SettingsSaveBar from "@/components/SettingsSaveBar"
 import UnsavedChanges from "@/components/UnsavedChanges"
 import { AppearanceSection } from "@appearance/admin/components/appearance-section"
@@ -232,6 +233,7 @@ function ThemeAppearanceEditor({
             setMigrate(false)
             setError("")
             toast.success(themeName + "美化设置已保存，仅影响该主题")
+            try { localStorage.setItem("ddnezha:appearance-updated", String(Date.now())) } catch { /* Storage may be disabled. */ }
         } catch (e) {
             toast.error(
                 String(e).includes("changed")
@@ -470,7 +472,9 @@ function ThemeAppearanceEditor({
             enabled={config.features[d.key].enabled}
             onEnabledChange={(v) => update(d.key, "enabled", v)}
         >
-            {d.key === "font" && theme !== "doraemon-dist" ? (
+            {d.key === "resourceCards" ? (
+                <ResourceCardSettings value={config.features[d.key]} labels={d.labels} onChange={value => patch(d.key, value)} />
+            ) : d.key === "font" && theme !== "doraemon-dist" ? (
                 <FontSettings value={config.features.font} onChange={value=>patch("font",value)}/>
             ) : ["heart","stars","sakura","links"].includes(d.key) && theme !== "doraemon-dist" ? (
                 <AppearanceOptionsSettings definition={d} value={config.features[d.key]} onChange={value=>patch(d.key,value)}/>
@@ -591,7 +595,7 @@ function ThemeAppearanceEditor({
                     onQuery={setQuery}
                     group={group}
                     onGroup={setGroup}
-                    groups={appearanceGroups}
+                    groups={siteAppearanceGroups}
                     count={visibleDefinitions.length}
                 />
                 {saved &&

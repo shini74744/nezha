@@ -9,3 +9,4 @@ export function useDoraFeature(key:DoraemonFeature){
  const config=useContext(Context);
  return config.enabled&&config.features[key].enabled;
 }
+export function useDoraResourceCards() { return useContext(Context).features.resourceCards; }

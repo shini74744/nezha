@@ -25,7 +25,7 @@ export interface ServerOrderDragPreview {
 export function useServerOrderDrag(
     enabled: boolean,
     onDrop: (id: number, target: number, after: boolean) => void,
-    rowAttribute: "data-sort-server" | "data-sort-service" = "data-sort-server",
+    rowAttribute: "data-sort-server" | "data-sort-service" | "data-sort-resource" = "data-sort-server",
 ) {
     const listRef = useRef<HTMLDivElement>(null)
     const session = useRef<Session | null>(null)

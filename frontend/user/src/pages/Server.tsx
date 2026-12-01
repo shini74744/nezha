@@ -21,6 +21,7 @@ import { Loader } from "@/components/loading/Loader";
 import ServerCard from "@appearance/cards/ServerCard";
 import ServerCardInline from "@appearance/cards/ServerCardInline";
 import ServerOverview from "@/components/ServerOverview";
+import ResourceOverview, { type ResourceTotals } from "@/components/ResourceOverview";
 import { ServiceTracker } from "@/components/ServiceTracker";
 import StatisticsMenu from "@/components/StatisticsMenu";
 import ServerPlanTraffic from "@appearance/cards/ServerPlanTraffic";
@@ -147,6 +148,14 @@ export default function Servers({
 		queryKey: ["setting"], queryFn: fetchSetting, refetchOnWindowFocus: true, refetchInterval: 30000,
 	});
 	const statisticsSplit = displaySettings?.data?.config?.statistics_split !== false;
+	const settingClient = useQueryClient();
+	useEffect(() => {
+		const saved = (event: StorageEvent) => {
+			if (event.key === "ddnezha:appearance-updated") void settingClient.invalidateQueries({ queryKey: ["setting"] });
+		};
+		window.addEventListener("storage", saved);
+		return () => window.removeEventListener("storage", saved);
+	}, [settingClient]);
 	const [statisticsView, selectStatisticsView] = useStatisticsView(
 		presentation?.storagePrefix ?? "",
 		!!serviceData,
@@ -271,14 +280,21 @@ export default function Servers({
 		down,
 		downSpeed,
 		filteredServers,
+		resources,
 		offlineServers,
 		onlineServers,
 		totalServers,
 		up,
 		upSpeed,
 	} = useMemo(() => {
+		const resources: ResourceTotals = {
+			tcp: 0, udp: 0, cpuSum: 0, samples: 0,
+			memUsed: 0, memTotal: 0, diskUsed: 0, diskTotal: 0,
+			swapUsed: 0, swapTotal: 0, swapHosts: 0, readSpeed: 0, writeSpeed: 0, ioHosts: 0,
+		};
 		if (!nezhaWsData) {
 			return {
+				resources,
 				down: 0,
 				downSpeed: 0,
 				filteredServers: EMPTY_SERVER_LIST,
@@ -293,6 +309,7 @@ export default function Servers({
 		const currentGroupServerIds = groupServerIdSets.get(currentGroup);
 		const groupFilteredServers: PreparedServer[] = [];
 		const overview = {
+			resources,
 			down: 0,
 			downSpeed: 0,
 			offlineServers: 0,
@@ -323,6 +340,33 @@ export default function Servers({
 			overview.down += server.state?.net_in_transfer ?? 0;
 			overview.upSpeed += server.state?.net_out_speed ?? 0;
 			overview.downSpeed += server.state?.net_in_speed ?? 0;
+			const { state, host } = server;
+			if (!state) continue;
+			// Zero-valued metrics are omitted from the Agent's JSON.
+			resources.samples += 1;
+			resources.cpuSum += state.cpu ?? 0;
+			resources.tcp += state.tcp_conn_count ?? 0;
+			resources.udp += state.udp_conn_count ?? 0;
+			if (host?.mem_total > 0) {
+				resources.memUsed += state.mem_used ?? 0;
+				resources.memTotal += host.mem_total;
+			}
+			if (host?.disk_total > 0) {
+				resources.diskUsed += state.disk_used ?? 0;
+				resources.diskTotal += host.disk_total;
+			}
+			if (host?.mem_total > 0 || host?.swap_total > 0) {
+				resources.swapHosts++;
+				if (host.swap_total > 0) {
+					resources.swapTotal += host.swap_total;
+					resources.swapUsed += state.swap_used ?? 0;
+				}
+			}
+			if (state.disk_io_available) {
+				resources.ioHosts++;
+				resources.readSpeed += state.disk_read_speed ?? 0;
+				resources.writeSpeed += state.disk_write_speed ?? 0;
+			}
 		}
 
 		const statusFilteredServers =
@@ -487,6 +531,7 @@ export default function Servers({
 				upSpeed={upSpeed}
 				downSpeed={downSpeed}
 			/>
+			{displaySettings?.data?.config && <ResourceOverview totals={resources} online={onlineServers} />}
 			<div
 				hidden={!hasServers}
 				className={cn("flex mt-6 items-center justify-between gap-2 server-overview-controls",{"nz-controls-with-sponsor":sponsorFeature.enabled&&sponsorFeature.desktop})}

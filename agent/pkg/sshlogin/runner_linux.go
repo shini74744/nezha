@@ -129,6 +129,7 @@ func Run(ctx context.Context, identity string, exchange Exchange) {
 	}
 	installer := &fail2banInstaller{}
 	collector := collector{Cursor: state.Cursor}
+	defer collector.closeJournal()
 	guard := banGuard{Name: "ddnezha-ssh-" + key, Dir: dir, Root: "/etc/fail2ban", Exec: run, fb5Cache: &fb5BanCache{}}
 	black := blacklistGuard{Name: "ddnz_ssh_" + key, HadRules: state.HadRules}
 	if m, e := guard.prepareMigrationRecovery(ctx); e == nil && m != nil {
@@ -437,6 +438,7 @@ func Run(ctx context.Context, identity string, exchange Exchange) {
 				}
 				if before != collector.Cursor || len(accepted) > 0 {
 					if e = save(); e != nil {
+						collector.closeJournal()
 						collector.Cursor = before
 						state.Pending = oldPending
 						state.FB5Pending = oldFB5Pending
@@ -449,6 +451,7 @@ func Run(ctx context.Context, identity string, exchange Exchange) {
 			}
 			status.Source = collector.Cursor.Source
 		} else if !p.Enabled && collector.Cursor.Started {
+			collector.closeJournal()
 			collector.Cursor = cursor{}
 			state.Pending = nil
 			status.Source = ""

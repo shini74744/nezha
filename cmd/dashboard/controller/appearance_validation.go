@@ -32,6 +32,21 @@ func validateAppearanceFields(features map[string]map[string]any) error {
 		if err := validateAppearanceValue(definition.Key, feature, definition.Defaults); err != nil {
 			return err
 		}
+		if definition.Key == "resourceCards" {
+			if order, exists := feature["order"].([]any); exists {
+				allowed := map[string]bool{"connections": true, "averageCpu": true, "memoryUsage": true, "diskUsage": true}
+				for _, item := range order {
+					key, ok := item.(string)
+					if !ok || !allowed[key] {
+						return fmt.Errorf("invalid or repeated resource card")
+					}
+					delete(allowed, key)
+				}
+				if len(allowed) != 0 {
+					return fmt.Errorf("resource card order must include every card")
+				}
+			}
+		}
 		if err := validateAppearanceOptionsFields(definition.Key, feature, definition.Defaults); err != nil {
 			return err
 		}

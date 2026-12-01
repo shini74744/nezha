@@ -49,7 +49,7 @@ func validateThemeAppearance(theme string, raw []byte) (string, error) {
 	// Keep Doraemon-only flags out of the default theme's validator.
 	visuals := map[string]map[string]any{}
 	for key, feature := range features {
-		if key == "traffic" {
+		if key == "traffic" || key == "resourceCards" {
 			continue
 		}
 		switch key {
@@ -65,7 +65,11 @@ func validateThemeAppearance(theme string, raw []byte) (string, error) {
 			return "", errors.New("unknown Doraemon feature: " + key)
 		}
 	}
-	envelope["features"], _ = json.Marshal(map[string]any{"traffic": features["traffic"]})
+	shared := map[string]any{"traffic": features["traffic"]}
+	if resourceCards, exists := features["resourceCards"]; exists {
+		shared["resourceCards"] = resourceCards
+	}
+	envelope["features"], _ = json.Marshal(shared)
 	filtered, _ := json.Marshal(envelope)
 	// This also checks version, the required master boolean, unknown envelope fields,
 	// traffic fields and the interval range without weakening the default schema.

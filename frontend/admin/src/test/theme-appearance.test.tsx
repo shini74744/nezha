@@ -53,7 +53,7 @@ describe("independent theme appearance editor",()=>{
   fireEvent.click(featureSwitch);
   fireEvent.click(screen.getByRole("button",{name:"保存美化设置"}));
   await waitFor(()=>expect(states[dora].config.features.traffic.enabled).toBe(false));
-  expect(Object.keys(states[dora].config.features)).toEqual(["traffic","friendsBanner","friendsInteraction","gadgetDecorations","backToTop","speedColor","speedAnimation","cardGadgets"]);
+  expect(Object.keys(states[dora].config.features)).toEqual(["traffic","friendsBanner","friendsInteraction","gadgetDecorations","backToTop","speedColor","speedAnimation","cardGadgets","resourceCards"]);
   expect(states[dora].config.features.friendsBanner.enabled).toBe(true);
   expect(states[dora].config.features.traffic.toggleInterval).toBe(7000);
   expect(JSON.stringify(states[base])).toBe(original);

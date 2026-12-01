@@ -29,7 +29,13 @@ type cursor struct {
 	SkipLine bool
 	Shared   bool
 }
-type collector struct{ Cursor cursor }
+type collector struct {
+	Cursor      cursor
+	follow      *journalFollower
+	retryAt     time.Time
+	retryDelay  time.Duration
+	retryByTime bool
+}
 
 var trustedFileLine = regexp.MustCompile(`^(.*?)\s(?:sshd(?:-session|-auth)?|dropbear)\[([0-9]+)\]: (.*)$`)
 
@@ -103,6 +109,10 @@ func (c *collector) initializeSources(ctx context.Context, dedicated, shared []s
 		var item map[string]json.RawMessage
 		if json.Unmarshal(line, &item) == nil {
 			_ = json.Unmarshal(item["__CURSOR"], &c.Cursor.Journal)
+			var stamp string
+			if json.Unmarshal(item["__REALTIME_TIMESTAMP"], &stamp) == nil {
+				c.Cursor.Offset, _ = strconv.ParseInt(stamp, 10, 64)
+			}
 		}
 	}
 	// An empty journal starts at now, never at the beginning of stored history.
@@ -217,82 +227,6 @@ func (c *collector) file(limit int) ([]Event, error) {
 		}
 		event.ID = eventID(fmt.Sprintf("%s/%d/%d/%s", path, c.Cursor.Inode, offset, line))
 		events = append(events, event)
-	}
-	return events, nil
-}
-func (c *collector) journal(ctx context.Context, limit int) ([]Event, error) {
-	args := []string{"--no-pager", "-o", "json", "_COMM=sshd", "+", "_COMM=sshd-session", "+", "_COMM=sshd-auth", "+", "_COMM=dropbear"}
-	if c.Cursor.Journal != "" {
-		args = append(args, "--after-cursor="+c.Cursor.Journal)
-	} else {
-		args = append(args, "--since=@"+strconv.FormatFloat(float64(c.Cursor.Offset)/1e6, 'f', 6, 64))
-	}
-	events, err := c.readJournal(ctx, args, limit)
-	if err != nil && c.Cursor.Journal != "" && c.Cursor.Offset > 0 {
-		// A vacuum can remove the cursor. Resume from the last consumed timestamp,
-		// never from the beginning and never silently skip forward to now.
-		args = args[:len(args)-1]
-		args = append(args, "--since=@"+strconv.FormatFloat(float64(c.Cursor.Offset+1)/1e6, 'f', 6, 64))
-		events, err = c.readJournal(ctx, args, limit)
-	}
-	if err != nil {
-		return nil, fmt.Errorf("无法读取 SSH 日志，请检查本机日志服务")
-	}
-	return events, nil
-}
-func (c *collector) readJournal(ctx context.Context, args []string, limit int) ([]Event, error) {
-	ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
-	defer cancel()
-	cmd := exec.CommandContext(ctx, "journalctl", args...)
-	cmd.WaitDelay = time.Second
-	pipe, err := cmd.StdoutPipe()
-	if err != nil {
-		return nil, err
-	}
-	if err = cmd.Start(); err != nil {
-		return nil, err
-	}
-	scan := bufio.NewScanner(pipe)
-	scan.Buffer(make([]byte, 4096), 131072)
-	events := []Event{}
-	lines := 0
-	bounded := false
-	before := c.Cursor
-	for scan.Scan() {
-		lines++
-		var item struct {
-			Cursor  string `json:"__CURSOR"`
-			Time    string `json:"__REALTIME_TIMESTAMP"`
-			Message string `json:"MESSAGE"`
-		}
-		if json.Unmarshal(scan.Bytes(), &item) == nil && item.Cursor != "" {
-			ts, _ := strconv.ParseInt(item.Time, 10, 64)
-			if ts > 0 {
-				c.Cursor.Journal = item.Cursor
-				c.Cursor.Offset = ts
-				if e, ok := Parse(item.Message, time.UnixMicro(ts)); ok {
-					e.ID = eventID(item.Cursor)
-					events = append(events, e)
-				}
-			}
-		}
-		if len(events) >= limit || lines >= 4096 {
-			bounded = true
-			cancel()
-			break
-		}
-	}
-	scanErr := scan.Err()
-	waitErr := cmd.Wait()
-	if bounded {
-		return events, nil
-	}
-	if scanErr != nil || waitErr != nil {
-		c.Cursor = before
-		if scanErr != nil {
-			return nil, scanErr
-		}
-		return nil, waitErr
 	}
 	return events, nil
 }

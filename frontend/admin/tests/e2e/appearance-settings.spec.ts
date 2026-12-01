@@ -47,11 +47,11 @@ async function setup(page: Page, custom_code = "", current_template = "user-dist
         },
     }
 }
-test("30 native sections, second-row tab, independent save and untouched custom code", async ({
+test("native sections, second-row tab, independent save and untouched custom code", async ({
     page,
 }) => {
     const { updates } = await setup(page)
-    await expect(page.locator("h2")).toHaveCount(26)
+    await expect(page.locator("h2")).toHaveCount(27)
     const appearanceTab = page.getByRole("tab", { name: "美化设置", exact: true }),
         systemTab = page.getByRole("tab", { name: "系统设置", exact: true })
     expect((await appearanceTab.boundingBox())!.y).toBeGreaterThan(
@@ -62,11 +62,39 @@ test("30 native sections, second-row tab, independent save and untouched custom 
     await page.getByLabel("站点说明", { exact: true }).fill("native test")
     await page.getByRole("button", { name: "保存美化设置", exact: true }).click()
     await expect.poll(() => updates.length).toBe(1)
-    expect(Object.keys(updates[0].config.features)).toHaveLength(30)
+    expect(Object.keys(updates[0].config.features)).toHaveLength(manifest.length)
     expect(updates[0].config.features.branding.description).toBe("native test")
     expect(updates[0]).not.toHaveProperty("remaining_custom_code")
     await expect(page.getByRole("button", { name: "保存美化设置", exact: true })).toBeDisabled()
 })
+test("extension cards retain disabled rows and the saved order", async ({ page }) => {
+    const { updates } = await setup(page)
+    await page.getByRole("button", {name: "扩展卡片", exact: true}).click()
+    await page.getByRole("button", {name: "首页资源卡片", exact: true}).click()
+    const rows = page.locator("[data-sort-resource]")
+    await expect(rows).toHaveCount(4)
+    await page.getByRole("switch", {name: "显示平均 CPU"}).click()
+    await page.getByRole("button", {name: "上移硬盘用量"}).click()
+    const grip = await rows.nth(2).locator("[data-sort-handle]").boundingBox()
+    const top = await rows.first().boundingBox()
+    if (!grip || !top) throw new Error("排序行未显示")
+    await page.mouse.move(grip.x + 5, grip.y + 6)
+    await page.mouse.down()
+    await page.mouse.move(top.x + 15, top.y + 5, {steps: 8})
+    await page.mouse.up()
+    await expect(rows.first()).toContainText("硬盘用量")
+    await page.getByRole("button", {name: "保存美化设置"}).click()
+    await expect.poll(() => updates.length).toBe(1)
+    expect(updates[0].config.features.resourceCards).toMatchObject({
+        averageCpu: false, order: ["diskUsage", "connections", "averageCpu", "memoryUsage"],
+    })
+    await page.reload()
+    await page.getByRole("button", {name: "扩展卡片", exact: true}).click()
+    await page.getByRole("button", {name: "首页资源卡片", exact: true}).click()
+    await expect(rows.first()).toContainText("硬盘用量")
+    await expect(page.getByRole("switch", {name: "显示平均 CPU"})).not.toBeChecked()
+})
+
 test("unknown custom source is never cleared by migration", async ({ page }) => {
     const { updates } = await setup(page, "<script>unknown()</script>")
     await page.getByRole("button", { name: "迁移已核对的原有美化" }).click()
@@ -76,7 +104,7 @@ test("unknown custom source is never cleared by migration", async ({ page }) => 
 test("other theme retains editable settings and shows default-only warning", async ({ page }) => {
     await setup(page, "", "other-theme")
     await expect(page.getByText("当前未启用默认主题，设置将在切换到该主题后生效。")).toBeVisible()
-    await expect(page.locator("h2")).toHaveCount(26)
+    await expect(page.locator("h2")).toHaveCount(27)
 })
 test("save conflict retains unsaved input", async ({ page }) => {
     const state = await setup(page)
@@ -293,7 +321,7 @@ test("effects filter preserves independent switches and saved drafts", async ({ 
     await expect.poll(() => updates.length).toBe(1)
     expect(updates[0].config.features.snow.count).toBe(55)
     expect(updates[0].config.features.heart.enabled).toBe(false)
-    expect(Object.keys(updates[0].config.features)).toHaveLength(30)
+    expect(Object.keys(updates[0].config.features)).toHaveLength(manifest.length)
     await page.reload()
     await group.click()
     await page.getByRole("button", { name: "雪花", exact: true }).click()

@@ -1,5 +1,16 @@
 [
   {
+    "key": "resourceCards",
+    "title": "首页资源卡片",
+    "description": "选择首页显示的指标，拖动调整顺序。每项独立显示为一张卡片。",
+    "defaults": {
+      "enabled": true, "connections": true, "averageCpu": true, "memoryUsage": true, "diskUsage": true,
+      "order": ["connections", "averageCpu", "memoryUsage", "diskUsage"]
+    },
+    "labels": {"connections":"活跃连接","averageCpu":"平均 CPU","memoryUsage":"内存用量","diskUsage":"硬盘用量","order":"显示顺序"},
+    "constraints": {}
+  },
+  {
     "key": "branding",
     "title": "站点品牌",
     "description": "Logo、说明、插图和顶部链接",

@@ -15,6 +15,7 @@ export default function SortMetricSelect() {
 	const { t } = useTranslation();
 	const { sortType, setSortType, setSortOrder } = useSort();
 	const triggerRef = useRef<HTMLButtonElement>(null);
+	const pointerSelection = useRef(false);
 	return (
 		// Sorting is a toolbar action, not a modal: keep page scrolling and its gutter intact.
 		<DropdownMenu modal={false}>
@@ -23,8 +24,14 @@ export default function SortMetricSelect() {
 					ref={triggerRef}
 					type="button"
 					data-sort-trigger
+					onBlur={(event) => { delete event.currentTarget.dataset.pointerFocus; }}
+					onKeyDown={() => {
+						pointerSelection.current = false;
+						if (triggerRef.current) delete triggerRef.current.dataset.pointerFocus;
+					}}
+					onPointerDown={() => { pointerSelection.current = true; }}
 					aria-label="Sort metric"
-					className="flex h-full w-auto min-w-0 items-center justify-between gap-1 rounded-r-full rounded-l-none border-0 bg-transparent py-0 pl-1.5 pr-3 text-sm text-inherit shadow-none focus:outline-hidden focus:ring-2 focus:ring-blue-400/60 focus:ring-offset-0"
+					className="flex h-full w-auto min-w-0 items-center justify-between gap-1 rounded-r-full rounded-l-none border-0 bg-transparent py-0 pl-1.5 pr-3 text-sm text-inherit shadow-none outline-none -outline-offset-2 outline-current [&:focus-visible:not([data-pointer-focus])]:outline-2"
 				>
 					<span className="line-clamp-1">{t(`sort.types.${sortType.replace(/ /g, "_")}`)}</span>
 					<ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden="true" />
@@ -34,6 +41,8 @@ export default function SortMetricSelect() {
 				align="end"
 				sideOffset={8}
 				collisionPadding={12}
+				onPointerDownCapture={() => { pointerSelection.current = true; }}
+				onKeyDownCapture={() => { pointerSelection.current = false; }}
 				onInteractOutside={(event) => {
 					// Avoid a second dismissal when focus returns to a rapidly toggled trigger.
 					if (triggerRef.current?.contains(event.target as Node)) event.preventDefault();
@@ -49,6 +58,10 @@ export default function SortMetricSelect() {
 						<DropdownMenuRadioItem
 							key={type}
 							value={type}
+							onSelect={() => {
+								// Radix restores focus after selection, even when a mouse picked the item.
+								if (pointerSelection.current && triggerRef.current) triggerRef.current.dataset.pointerFocus = "";
+							}}
 							className="my-0.5 min-h-8 cursor-pointer rounded-md py-1 px-2 font-medium [&>span.absolute]:hidden transition-colors focus:bg-blue-50 focus:text-blue-700 data-[state=checked]:bg-blue-50 data-[state=checked]:text-blue-700 dark:focus:bg-white/10 dark:focus:text-white dark:data-[state=checked]:bg-blue-400/15 dark:data-[state=checked]:text-blue-200 [@media(pointer:coarse)]:min-h-11"
 						>
 							{t(`sort.types.${type.replace(/ /g, "_")}`)}

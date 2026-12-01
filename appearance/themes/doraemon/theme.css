@@ -66,6 +66,7 @@ html.dark[data-probe-theme="doraemon"] {
 	outline: 3px solid #f6c440;
 	outline-offset: 3px;
 }
+.dora-theme [data-sort-trigger][data-pointer-focus] { outline: none; }
 .dora-shell {
 	position: relative;
 	z-index: 1;

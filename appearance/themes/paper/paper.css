@@ -351,6 +351,7 @@ html[data-theme-variant="paper"].dark {
 [data-theme-variant="paper"] .server-overview-controls>div:last-child button {min-height:32px}
 [data-theme-variant="paper"] .server-overview-controls [aria-label="Toggle sort direction"]>div {color:inherit}
 [data-theme-variant="paper"] .server-overview-controls [data-sort-trigger] {font-size:13px}
+[data-theme-variant="paper"] [data-sort-trigger][data-pointer-focus] {outline:none}
 @media(min-width:768px) {
  [data-theme-variant="paper"] main::before,
  [data-theme-variant="paper"] main::after {
