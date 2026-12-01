@@ -179,6 +179,15 @@ jobs:
           fi
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           bash release/build.sh "$VERSION" "$PWD/dist"
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          import hashlib
+          archive, = Path("dist").glob("*.zip")
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          sidecar = archive.with_suffix(".zip.sha256").read_text(encoding="ascii")
+          if sidecar != digest + "\n":
+              raise SystemExit("Per-platform checksum must contain only the archive's SHA-256")
+          PYTHON
           case "$AGENT_BUILD_TARGET" in
             linux/amd64) actual="$(dist/linux_amd64/DDnezha -v)"; [[ "$actual" == *" $VERSION" ]] ;;
             darwin/arm64) actual="$(dist/darwin_arm64/DDnezha -v)"; [[ "$actual" == *" $VERSION" ]] ;;
