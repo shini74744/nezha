@@ -35,6 +35,17 @@ describe("visible text body independent from icon and line metrics", () => {
 		expect(visibleBody([0, 2, 200, 200, 2, 0])).toEqual(
 			visibleBody([0, 1, 100, 100, 1, 0]),
 		));
+	it("does not measure every badge while the user scrolls", () => {
+		const badge = document.createElement("span");
+		const measure = vi.spyOn(badge, "getBoundingClientRect");
+		const stop = observeBadgeText(badge);
+		try {
+			for (let i = 0; i < 8; i++) window.dispatchEvent(new Event("scroll"));
+			expect(measure).not.toHaveBeenCalled();
+		} finally {
+			stop();
+		}
+	});
 	it("shares listeners and releases them after the last badge unmounts", () => {
 		const add = vi.spyOn(window, "addEventListener"),
 			remove = vi.spyOn(window, "removeEventListener");

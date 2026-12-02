@@ -2,7 +2,7 @@ import { memo, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { fetchSetting } from "@/lib/nezha-api";
-import NetworkChartLoading from "./NetworkChartLoading";
+import { NetworkDataPreview } from "./DetailDataPreview";
 import { Separator } from "./ui/separator";
 
 import { PreloadedNetworkChart as NetworkChart } from "@/lib/detail-modules";
@@ -32,7 +32,7 @@ function ServerNetworkSection({
 					<Separator className="flex-1" />
 				</div>
 			)}
-			<Suspense fallback={<NetworkChartLoading />}>
+			<Suspense fallback={<NetworkDataPreview serverId={server_id} />}>
 				<NetworkChart key={server_id} server_id={server_id} show />
 			</Suspense>
 		</section>

@@ -13,9 +13,9 @@ export function cpuBandFor(usage = 0): CpuBand {
 }
 
 const colors = {
-	low: "bg-emerald-500 dark:bg-emerald-400",
-	medium: "bg-amber-500 dark:bg-amber-400",
-	high: "bg-rose-500 dark:bg-rose-400",
+	low: "[--cpu-band-color:var(--color-emerald-500)] dark:[--cpu-band-color:var(--color-emerald-400)]",
+	medium: "[--cpu-band-color:var(--color-amber-500)] dark:[--cpu-band-color:var(--color-amber-400)]",
+	high: "[--cpu-band-color:var(--color-rose-500)] dark:[--cpu-band-color:var(--color-rose-400)]",
 };
 const ranges = { low: "< 50%", medium: "50% – < 80%", high: "≥ 80%" };
 
@@ -34,14 +34,16 @@ export function CpuDistribution({ counts, selected, onSelect }: {
 				<button key={band} type="button" data-cpu-band={band} aria-pressed={selected === band}
 					aria-description={`CPU ${ranges[band]}`}
 					onClick={() => onSelect(selected === band ? "distribution" : band)}
-					disabled={!counts[band] && selected !== band}
-					className="flex min-w-0 cursor-pointer items-end justify-center gap-0.5 rounded-sm pb-0.5 pt-4 font-normal text-foreground hover:bg-current/5 focus-visible:outline-2 focus-visible:-outline-offset-2 aria-pressed:bg-current/10 aria-pressed:shadow-[inset_0_-2px_0_currentColor] disabled:cursor-default disabled:text-muted-foreground">
-					<span aria-hidden="true" className={cn("absolute top-0 z-10 flex h-5 items-start pt-1.5", selected !== "distribution" && selected !== band && "opacity-50")}
+					className={cn("group flex min-w-0 cursor-pointer items-end justify-center pb-0.5 pt-4 font-normal text-foreground focus-visible:outline-none", colors[band])}>
+					<span aria-hidden="true" className={cn("pointer-events-none absolute top-0 z-10 flex h-5 items-start pt-1.5", selected !== "distribution" && selected !== band && "opacity-50")}
 						style={{ left: `${total ? 100 * starts[band] / total : 0}%`, width: `${total ? 100 * counts[band] / total : 0}%` }}>
-						<span className={cn("h-1.5 w-full", colors[band], starts[band] === 0 && "rounded-l-full", starts[band] + counts[band] === total && "rounded-r-full")} />
+						<span className={cn("pointer-events-auto h-1.5 w-full bg-(--cpu-band-color)", starts[band] === 0 && "rounded-l-full", starts[band] + counts[band] === total && "rounded-r-full")} />
 					</span>
-					<span className="truncate">{t(`serverOverview.cpuBands.${band}`)}</span>
-					<span className="shrink-0">{counts[band]}</span>
+					<span className={cn("flex h-full w-full items-end justify-center gap-0.5 overflow-hidden rounded-b-xl border-b-2 border-transparent px-1 pb-px group-focus-visible:outline-2 group-focus-visible:outline-blue-500",
+						selected === band ? "border-b-(--cpu-band-color) bg-current/5" : "group-hover:bg-current/5")}>
+						<span className="truncate">{t(`serverOverview.cpuBands.${band}`)}</span>
+						<span className="shrink-0">{counts[band]}</span>
+					</span>
 				</button>
 			))}
 		</div>

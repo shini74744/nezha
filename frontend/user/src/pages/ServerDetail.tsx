@@ -9,7 +9,9 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchSetting } from "@/lib/nezha-api";
 import { PreloadedServerDetailChart as ServerDetailChart, PreloadedServerNetworkSection as ServerNetworkSection, PreloadedServerConnectivity as ServerConnectivity, PreloadedServerNetworkInsight as ServerNetworkInsight } from "@/lib/detail-modules";
 import { usePrimaryDetailPreload } from "@/hooks/use-primary-detail-preload";
+import { loadServerDetailChart, loadNetworkChart, loadServerNetworkSection } from "@/lib/detail-modules";
 import ServerDetailOverview from "@/components/ServerDetailOverview";
+import { MetricDataPreview, NetworkDataPreview } from "@/components/DetailDataPreview";
 import TabSwitch from "@/components/TabSwitch";
 import DetailPanel from "@/components/DetailPanel";
 import { useStableDetailViewport } from "@/hooks/use-stable-detail-viewport";
@@ -32,6 +34,9 @@ export default function ServerDetail() {
 	const { id: server_id } = useParams();
 	const { lastData, reconnect } = useWebSocketContext();
 	const validServerId = !!server_id && /^[1-9]\d*$/.test(server_id) && Number.isSafeInteger(Number(server_id));
+	useEffect(() => {
+		if (validServerId) void Promise.allSettled([loadServerDetailChart(), loadServerNetworkSection(), loadNetworkChart()]);
+	}, [validServerId]);
 	const server = validServerId ? lastData?.servers.find(s => s.id === Number(server_id)) : undefined;
 	const networkCard = useNetworkCardView(server);
 	const [initialLoadTimedOut, setInitialLoadTimedOut] = useState(false);
@@ -112,12 +117,12 @@ export default function ServerDetail() {
 
 			<div ref={viewportRef} data-detail-viewport className={`detail-viewport flex flex-col gap-4 min-w-0${currentTab === "Connectivity" ? " -mt-6" : ""}`}>
 			{currentTab !== "Network" && <DetailPanel key={server_id + ":" + currentTab}>
-			{currentTab === tabs[0] && <Suspense fallback={<SectionLoading/>}><ServerDetailChart server_id={server_id} /></Suspense>}
+			{currentTab === tabs[0] && <Suspense fallback={server ? <MetricDataPreview server={server} /> : <SectionLoading/>}><ServerDetailChart server_id={server_id} /></Suspense>}
 			{(currentTab === "BGP" || currentTab === "Streaming") && <Suspense fallback={<SectionLoading/>}><ServerNetworkInsight key={server_id+currentTab} serverId={Number(server_id)} kind={currentTab === "BGP" ? "bgp" : "streaming"}/></Suspense>}
 			{currentTab === "ReturnRoute" && <ServerReturnRoute key={server_id} serverId={Number(server_id)}/>}
 			{currentTab === "Connectivity" && <Suspense fallback={<SectionLoading/>}>{networkCard.view === "latency" ? <ServerLatency key={server_id} serverId={Number(server_id)}/> : <ServerConnectivity key={server_id} serverId={Number(server_id)} countryCode={server?.country_code} localOnly={!!server?.connectivity_disabled && !!server?.connectivity_local_only} />}</Suspense>}
 			</DetailPanel>}
-			{(currentTab === "Network" || (currentTab === "Detail" && combinedNetwork)) && <DetailPanel key={server_id + ":network"}><Suspense fallback={<SectionLoading/>}><ServerNetworkSection server_id={Number(server_id)} standalone={currentTab === "Network"} /></Suspense></DetailPanel>}
+			{(currentTab === "Network" || (currentTab === "Detail" && combinedNetwork)) && <DetailPanel key={server_id + ":network"}><Suspense fallback={<NetworkDataPreview serverId={Number(server_id)} />}><ServerNetworkSection server_id={Number(server_id)} standalone={currentTab === "Network"} /></Suspense></DetailPanel>}
 			</div>
 		</div>
 	);

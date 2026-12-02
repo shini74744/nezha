@@ -83,6 +83,10 @@
 .nz-network-speed > .nz-rate-value {
  display:inline-block; font-size:inherit; line-height:inherit; white-space:nowrap;
 }
+/* The descender in Mbps/Gbps puts the visible ink below the arrow's centre. */
+.nz-network-speed[data-rate-unit="bits"] > .nz-rate-value {
+ position:relative; top:-.085em;
+}
 .nz-overview-rate {
  gap:4px; margin-right:8px;
  transition:color .5s ease; transform-origin:center center; position:relative; z-index:1;

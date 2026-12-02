@@ -1,0 +1,24 @@
+@container (max-width: 195px) {
+	.connection-total {
+		container: connection-total / inline-size;
+		flex-wrap: nowrap;
+		column-gap: 2px;
+	}
+}
+
+@container connection-total (min-width: 0px) {
+	.connection-total > span {
+		--unit-size: clamp(9px, 10cqi, 12px);
+	}
+
+	.connection-total > :first-child {
+		/* Fit the digits into the left column after reserving room for Conn. */
+		font-size: clamp(9px, (100cqi - 2px - 2.75 * var(--unit-size)) * 1.4 / var(--count-length), 1.125rem);
+	}
+
+	.connection-total > :nth-child(2) {
+		flex-shrink: 0;
+		font-size: var(--unit-size);
+		letter-spacing: -0.04em;
+	}
+}

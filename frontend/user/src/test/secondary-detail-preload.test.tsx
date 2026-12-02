@@ -45,11 +45,13 @@ async function nextIdle() {
 	const fn = idle.shift()!;
 	await act(async () => { fn(); });
 }
-it("issues primary work first then preloads secondary results concurrently without hidden polling", async () => {
+it("gives the visible charts the connection before preloading secondary results without hidden polling", async () => {
 	const primary = deferred(); mocks.network.mockReturnValue(primary.promise);
 	const c = client(); render(<QueryClientProvider client={c}><Entry /></QueryClientProvider>);
 	await waitFor(() => expect(mocks.monitor).toHaveBeenCalledOnce());
 	expect(mocks.read).not.toHaveBeenCalled(); expect(mocks.insight).not.toHaveBeenCalled();
+	expect(idle).toHaveLength(0);
+	await act(async () => primary.resolve({}));
 	await nextIdle();
 	await waitFor(() => expect(mocks.read).toHaveBeenCalledOnce());
 	expect(mocks.insight).not.toHaveBeenCalled();

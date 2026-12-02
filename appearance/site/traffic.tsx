@@ -1,4 +1,4 @@
-import {useEffect, useState, type CSSProperties} from "react";
+import {memo, useEffect, useState, type CSSProperties} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {useFeature} from "./context";
 import "./traffic.css";
@@ -16,11 +16,13 @@ export function formatTraffic(bytes:number) {
 export function trafficColor(percent:number,light=false) {
  return "hsl("+(120-Math.min(100,Math.max(0,percent))*1.2).toFixed(0)+", 65%, "+(light?"25%":"40%")+")";
 }
+const dateFormat = new Intl.DateTimeFormat("zh-CN", {year:"numeric",month:"2-digit",day:"2-digit",timeZone:"Asia/Shanghai"});
+const resetFormat = new Intl.DateTimeFormat("zh-CN", {year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",timeZone:"Asia/Shanghai"});
 function dateLabel(value:string) {
  const date=new Date(value);
- return Number.isNaN(date.getTime())?"":date.toLocaleDateString("zh-CN",{year:"numeric",month:"2-digit",day:"2-digit",timeZone:"Asia/Shanghai"});
+ return Number.isNaN(date.getTime())?"":dateFormat.format(date);
 }
-export function TrafficRow({serverId,stat,interval}:{serverId:number;stat:Traffic;interval:number}) {
+export const TrafficRow = memo(function TrafficRow({serverId,stat,interval}:{serverId:number;stat:Traffic;interval:number}) {
  const [phase,setPhase]=useState(0),[fading,setFading]=useState(false);
  useEffect(()=>{
   setPhase(0);setFading(false);
@@ -40,7 +42,7 @@ export function TrafficRow({serverId,stat,interval}:{serverId:number;stat:Traffi
  const note=(stat.partial?"；历史记录不完整，仅统计已保存数据":"")+(stat.estimated?"；包含小时历史或断线间隔估算":"");
  return <div data-traffic-level={!limited?"unlimited":percent>=90?"critical":percent>=70?"warning":"normal"} data-native-traffic={serverId} data-quota-type={limited?"limited":stat.quota_type==="unlimited"?"unlimited":"unset"} className="nz-traffic"
   style={{"--nz-traffic-light-color":limited?trafficColor(percent,true):"#1e3a8a"} as CSSProperties}
-  title={stat.name+"；"+direction+note+"；下次重置："+(Number.isNaN(next.getTime())?"":next.toLocaleString("zh-CN",{timeZone:"Asia/Shanghai"}))}>
+  title={stat.name+"；"+direction+note+"；下次重置："+(Number.isNaN(next.getTime())?"":resetFormat.format(next))}>
   <div className="nz-traffic-labels">
    <div className="nz-traffic-values">
     <span className="nz-traffic-used" style={{color}}>{stat.partial||stat.estimated?"≈":""}{current.value}</span>
@@ -58,7 +60,7 @@ export function TrafficRow({serverId,stat,interval}:{serverId:number;stat:Traffi
    {limited&&<div className="nz-traffic-fill" style={{width:Math.min(100,Math.max(0,percent))+"%",backgroundColor:color}}/>}
   </div>
  </div>;
-}
+});
 export function NativeTraffic({serverId,scopeKey=""}:{serverId:number;scopeKey?:string}) {
  const f=useFeature("traffic");
  const {data,refetch}=useQuery({

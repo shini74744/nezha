@@ -4,9 +4,8 @@ import { cn } from "@/lib/utils";
 type Counts = { tcp: number; udp: number };
 type Sample = Counts & { time: number };
 
-export function ConnectionChanges({ time, connected, tcp, udp, hasSamples, formatCount }: Sample & {
+export function ConnectionChanges({ time, connected, tcp, udp, formatCount }: Sample & {
 	connected: boolean;
-	hasSamples: boolean;
 	formatCount: (value: number) => string;
 }) {
 	const previous = useRef<Sample | null>(null);
@@ -27,7 +26,7 @@ export function ConnectionChanges({ time, connected, tcp, udp, hasSamples, forma
 	}, [connected, time, tcp, udp]);
 
 	return (
-		<dd data-connection-changes className="col-start-2 row-start-1 row-end-3 ml-1 grid grid-cols-[2.25em_1ch_minmax(5.8ch,max-content)] items-baseline gap-x-0.5 self-center text-[11px] leading-4 tabular-nums @max-[195px]:col-span-full @max-[195px]:col-start-1 @max-[195px]:row-start-3 @max-[195px]:row-end-auto @max-[195px]:mt-0.5 @max-[195px]:ml-0 @max-[195px]:grid-cols-[2.25em_minmax(0,1fr)_1ch_minmax(0,1fr)] @max-[195px]:leading-3 @max-[165px]:text-[10px]">
+		<dd data-connection-changes className="col-start-2 row-start-1 row-end-3 ml-1 grid min-w-0 grid-cols-[2.25em_1ch_minmax(0,1fr)] items-baseline gap-x-0.5 self-center text-[11px] leading-4 tabular-nums @max-[165px]:text-[10px]">
 			{(["tcp", "udp"] as const).map(protocol => {
 				const delta = change?.[protocol];
 				const amount = delta === undefined ? null : Math.abs(delta);
@@ -41,9 +40,6 @@ export function ConnectionChanges({ time, connected, tcp, udp, hasSamples, forma
 							<span aria-hidden="true" className="grid grid-cols-3">
 								{[...protocol.toUpperCase()].map(letter => <span key={letter}>{letter}</span>)}
 							</span>
-						</span>
-						<span data-protocol-count={protocol} className="hidden min-w-0 text-right [overflow-wrap:anywhere] @max-[195px]:block">
-							{hasSamples ? formatCount(protocol === "tcp" ? tcp : udp) : "—"}
 						</span>
 						<span data-delta-sign={protocol} className={cn("text-center font-semibold", tone)}>{sign}</span>
 						<span data-delta-value={protocol} className={cn("min-w-0 text-right font-semibold [overflow-wrap:anywhere]", tone)}>

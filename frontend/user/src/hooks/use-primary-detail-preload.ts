@@ -39,30 +39,22 @@ export function usePrimaryDetailPreload(serverId?: number, { connectivity = fals
 		if (!serverId || !Number.isSafeInteger(serverId) || serverId < 1) return;
 		let stopped = false;
 		let cancelIdle: (() => void) | undefined;
-		let task: ReturnType<typeof setTimeout> | undefined;
-		const frame = requestAnimationFrame(() => {
-			task = setTimeout(() => {
-				const primary = [
-					loadServerDetailChart(), loadServerNetworkSection(), loadNetworkChart(),
-					client.prefetchQuery(monitorQueryOptions(serverId, "1d")),
-				];
-				void Promise.allSettled(primary);
-				// Issue primary work first, then warm the remaining panes in idle
-				// turns concurrently with those requests, not after they finish.
-				// Only read saved results; never mount or poll hidden panes.
-				const tabs = ["Connectivity", "Streaming", "BGP"];
-				const next = () => {
-					if (stopped || !tabs.length) return;
-					cancelIdle = whenIdle(() => {
-						if (stopped) return;
-						void warmTab(tabs.shift()!, true);
-						next();
-					});
-				};
-				next();
-			}, 0);
+		const primary = [
+			loadServerDetailChart(), loadServerNetworkSection(), loadNetworkChart(),
+			client.prefetchQuery(monitorQueryOptions(serverId, "1d")),
+		];
+		void Promise.allSettled(primary).then(() => {
+			const tabs = ["Connectivity", "Streaming", "BGP"];
+			const next = () => {
+				if (stopped || !tabs.length) return;
+				cancelIdle = whenIdle(() => {
+					if (stopped) return;
+					void warmTab(tabs.shift()!, true).then(next, next);
+				});
+			};
+			next();
 		});
-		return () => { stopped = true; cancelAnimationFrame(frame); clearTimeout(task); cancelIdle?.(); };
+		return () => { stopped = true; cancelIdle?.(); };
 	}, [client, serverId, warmTab]);
 	return warmTab;
 }

@@ -1,5 +1,5 @@
 import { ArrowLeftRight, ChevronDown } from "lucide-react";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	DropdownMenu,
@@ -10,6 +10,28 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { NEXT_DISK_SORT, SORT_MENU_TYPES } from "@/context/sort-context";
 import { useSort } from "@/hooks/use-sort";
+
+function SortScrollHint() {
+	const endRef = useRef<HTMLDivElement>(null);
+	const [moreBelow, setMoreBelow] = useState(false);
+
+	useEffect(() => {
+		const end = endRef.current;
+		if (!end?.parentElement || typeof IntersectionObserver === "undefined") return;
+		const observer = new IntersectionObserver(([entry]) => setMoreBelow(!entry.isIntersecting), {
+			root: end.parentElement,
+		});
+		observer.observe(end);
+		return () => observer.disconnect();
+	}, []);
+
+	return <>
+		<div ref={endRef} aria-hidden="true" className="pointer-events-none h-0" />
+		{moreBelow && <div aria-hidden="true" className="pointer-events-none sticky bottom-0 z-10 h-0">
+			<ChevronDown data-sort-scroll-hint className="absolute inset-x-0 bottom-0 mx-auto size-[18px] text-blue-600 opacity-75 dark:text-blue-400" />
+		</div>}
+	</>;
+}
 
 export default function SortMetricSelect() {
 	const { t } = useTranslation();
@@ -74,6 +96,7 @@ export default function SortMetricSelect() {
 						</DropdownMenuRadioItem>
 					))}
 				</DropdownMenuRadioGroup>
+				<SortScrollHint />
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

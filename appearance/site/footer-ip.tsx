@@ -54,8 +54,7 @@ export function NativeFooterIP() {
 		let previouslyAtBottom: boolean | undefined;
 		const atBottom = () =>
 			innerHeight + scrollY >= document.documentElement.scrollHeight - 2;
-		const update = () => {
-			const bottom = atBottom();
+		const update = (bottom: boolean) => {
 			if (bottom === previouslyAtBottom) return;
 			previouslyAtBottom = bottom;
 			clearTimeout(timer);
@@ -69,17 +68,35 @@ export function NativeFooterIP() {
 				setDismissed(false);
 			}
 		};
-		const observer = new ResizeObserver(update);
+		// Observe the end of the document without forcing layout on every scroll event.
+		if (typeof IntersectionObserver !== "undefined") {
+			const end = document.createElement("div");
+			end.dataset.footerBottomMarker = "";
+			end.setAttribute("aria-hidden", "true");
+			end.style.cssText = "display:block;height:0;width:1px;pointer-events:none";
+			document.body.append(end);
+			const observer = new IntersectionObserver(entries => {
+				update(entries[entries.length - 1].isIntersecting);
+			}, { rootMargin: "0px 0px 2px 0px" });
+			observer.observe(end);
+			return () => {
+				observer.disconnect();
+				end.remove();
+				clearTimeout(timer);
+			};
+		}
+		const measure = () => update(atBottom());
+		const observer = new ResizeObserver(measure);
 		observer.observe(document.documentElement);
 		observer.observe(document.body);
-		addEventListener("scroll", update, { passive: true });
-		addEventListener("resize", update);
-		update();
+		addEventListener("scroll", measure, { passive: true });
+		addEventListener("resize", measure);
+		measure();
 		return () => {
 			clearTimeout(timer);
 			observer.disconnect();
-			removeEventListener("scroll", update);
-			removeEventListener("resize", update);
+			removeEventListener("scroll", measure);
+			removeEventListener("resize", measure);
 		};
 	}, [f.enabled, allowed, ready, native]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: Notify the copyright placement when overlay visibility or height changes.

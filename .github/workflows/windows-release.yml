@@ -7,6 +7,11 @@ on:
         description: Existing draft release containing windows-build-inputs.tar.gz
         required: true
         type: string
+      build_linux:
+        description: Also build and test the Linux amd64 release using the same reviewed inputs
+        required: false
+        type: boolean
+        default: false
       inputs_sha256:
         description: SHA-256 of the reviewed frontend and licensed GeoIP input archive
         required: true
@@ -115,5 +120,73 @@ jobs:
           path: |
             dist/dashboard-windows-amd64.zip
             dist/windows-SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  linux:
+    name: Build and verify Linux release
+    if: inputs.build_linux
+    needs: inputs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.26.8"
+          cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: reviewed-windows-inputs
+      - name: Verify and extract shared release inputs
+        env:
+          INPUTS_SHA256: ${{ inputs.inputs_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$INPUTS_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          printf '%s  windows-build-inputs.tar.gz\n' "$INPUTS_SHA256" | sha256sum -c -
+          python3 - <<'PY'
+          import re
+          import tarfile
+          from pathlib import Path
+          with tarfile.open("windows-build-inputs.tar.gz") as archive:
+              for entry in archive:
+                  if not (entry.isdir() or entry.isfile()):
+                      raise ValueError("Unexpected entry type")
+                  if not re.fullmatch(r"cmd/dashboard/(?:admin|user|paper|doraemon)-dist(?:/[\w./@+-]+)?|pkg/geoip/geoip\.db", entry.name) or ".." in Path(entry.name).parts:
+                      raise ValueError("Unexpected build input")
+              archive.extractall(filter="data")
+          PY
+          for theme in admin user paper doraemon; do test -s "cmd/dashboard/$theme-dist/index.html"; done
+      - name: Build and test native Linux binary
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          NEZHA_TEST_FRONTEND: "1"
+          CGO_ENABLED: "1"
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^(custom-[0-9.]+|v[0-9]+\.[0-9]+\.[0-9]+)$ ]]
+          go install github.com/swaggo/swag/cmd/swag@v1.16.6
+          swag init --pd -d cmd/dashboard -g main.go -o cmd/dashboard/docs
+          go test -mod=readonly -tags go_json,releaseassets -count=1 ./pkg/geoip
+          mkdir -p dist
+          export NEZHA_TEST_BINARY="$PWD/dist/dashboard-linux-amd64"
+          go build -mod=readonly -tags go_json -trimpath -buildvcs=false \
+            -ldflags "-s -w -X github.com/nezhahq/nezha/service/singleton.Version=$RELEASE_TAG -extldflags '-static -fpic'" \
+            -o "$NEZHA_TEST_BINARY" ./cmd/dashboard
+          test "$("$NEZHA_TEST_BINARY" -v)" = "$RELEASE_TAG"
+          "$NEZHA_TEST_BINARY" -check-geoip
+          go test -mod=readonly -tags=deploymenttest -count=1 -timeout=10m ./integration/deployment
+          cd dist
+          zip -j dashboard-linux-amd64.zip dashboard-linux-amd64
+          sha256sum dashboard-linux-amd64.zip > linux-SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tested-linux-release
+          path: |
+            dist/dashboard-linux-amd64.zip
+            dist/linux-SHA256SUMS
           if-no-files-found: error
           retention-days: 14

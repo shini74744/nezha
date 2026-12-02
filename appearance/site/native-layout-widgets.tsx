@@ -2,7 +2,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "re
 import { useFeature } from "./context";
 import { fitCounter } from "./counter-layout";
 import { mixClockColor } from "./greeting-clock";
-import { isTouchDevice, useMedia, useScrollPosition } from "./native-hooks";
+import { isTouchDevice, useMedia, usePastScrollThreshold } from "./native-hooks";
 
 export function NativeClockPart({
 	unit,
@@ -87,11 +87,12 @@ export function NativeQuote() {
 	);
 }
 export function NativeCounter() {
- const f = useFeature("counter"), desktop = useMedia("(min-width:768px)"), scroll = useScrollPosition(f.enabled);
+ const f = useFeature("counter"), desktop = useMedia("(min-width:768px)");
+ const visible = !usePastScrollThreshold(f.scrollThreshold, f.enabled);
  const root = useRef<HTMLDivElement>(null);
  const [box,setBox] = useState({left:0,right:0,width:0,height:0});
  useLayoutEffect(()=>{
-  if(!f.enabled || !root.current) return;
+  if(!f.enabled || !visible || !root.current) return;
   const node=root.current,header=node.parentElement;
   let frame=0,active=true;
   const update=()=>{
@@ -113,9 +114,9 @@ export function NativeCounter() {
   void document.fonts?.ready.then(()=>{if(active)schedule()});
   update();
   return()=>{active=false;cancelAnimationFrame(frame);resize.disconnect();window.removeEventListener("resize",schedule);window.removeEventListener("scroll",schedule);header?.removeEventListener("load",schedule,true)};
- },[f,desktop]);
+ },[f,desktop,visible]);
  if(!f.enabled)return null;
- const visible=scroll<=f.scrollThreshold,hasRoom=box.width>=24;
+ const hasRoom=box.width>=24;
  return <div ref={root} className="nz-counter-slot" data-native-counter aria-hidden="true" style={{
   position:"fixed",top:desktop?f.desktopTop:f.mobileTop,left:desktop?undefined:box.left,right:desktop?box.right:undefined,
   width:box.width,height:box.height,zIndex:40,display:hasRoom&&(desktop||visible)?"flex":"none",

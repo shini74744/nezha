@@ -2,7 +2,10 @@
 // The original DOM text owns layout, wrapping, selection and accessibility.
 const elements = new Set<HTMLElement>();
 const pending = new Set<HTMLElement>();
+const visible = new Set<HTMLElement>();
 let frame = 0;
+let scrollTimer = 0;
+let visibilityObserver: IntersectionObserver | undefined;
 let resizeObserver: ResizeObserver | undefined;
 let mutationObserver: MutationObserver | undefined;
 type Raster = {
@@ -224,8 +227,11 @@ function flush() {
 	}
 }
 function schedule(element?: HTMLElement) {
-	if (element) pending.add(element);
-	else for (const item of elements) pending.add(item);
+	const targets = visibilityObserver ? visible : elements;
+	if (element) {
+		if (!targets.has(element)) return;
+		pending.add(element);
+	} else for (const item of targets) pending.add(item);
 	if (!frame && pending.size) frame = requestAnimationFrame(flush);
 }
 export const refreshBadgeText = (element: HTMLElement) => schedule(element);
@@ -234,12 +240,25 @@ const refresh = () => {
 	schedule();
 };
 const onScroll = () => {
-	for (const element of elements) {
-		const r = element.getBoundingClientRect();
-		if (r.bottom >= 0 && r.top <= innerHeight) schedule(element);
-	}
+	// The canvas travels with its badge. Snap it to pixels once scrolling settles.
+	window.clearTimeout(scrollTimer);
+	scrollTimer = window.setTimeout(() => schedule(), 120);
 };
 function connect() {
+	if (typeof IntersectionObserver !== "undefined")
+		visibilityObserver = new IntersectionObserver((entries) => {
+			for (const entry of entries) {
+				const element = entry.target as HTMLElement;
+				if (!elements.has(element)) continue;
+				if (entry.isIntersecting) {
+					visible.add(element);
+					schedule(element);
+				} else {
+					visible.delete(element);
+					pending.delete(element);
+				}
+			}
+		});
 	if (typeof ResizeObserver !== "undefined")
 		resizeObserver = new ResizeObserver((entries) => {
 			for (const entry of entries) {
@@ -274,15 +293,21 @@ function connect() {
 export function observeBadgeText(element: HTMLElement): () => void {
 	if (!elements.size) connect();
 	elements.add(element);
+	visibilityObserver?.observe(element);
 	resizeObserver?.observe(element);
 	if (element.parentElement) resizeObserver?.observe(element.parentElement);
 	schedule(element);
 	return () => {
 		elements.delete(element);
 		pending.delete(element);
+		visible.delete(element);
+		visibilityObserver?.unobserve(element);
 		resizeObserver?.unobserve(element);
 		if (element.parentElement) resizeObserver?.unobserve(element.parentElement);
 		if (!elements.size) {
+			visibilityObserver?.disconnect();
+			visibilityObserver = undefined;
+			window.clearTimeout(scrollTimer);
 			resizeObserver?.disconnect();
 			mutationObserver?.disconnect();
 			window.removeEventListener("resize", refresh);

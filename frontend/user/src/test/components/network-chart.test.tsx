@@ -158,11 +158,9 @@ describe("NetworkChart", () => {
 	it("renders the loading state while monitor data is unavailable", () => {
 		apiMocks.fetchMonitor.mockReturnValue(new Promise(() => undefined));
 
-		const { container } = renderWithQuery(
-			<NetworkChart server_id={7} show={false} />,
-		);
+		renderWithQuery(<NetworkChart server_id={7} show={false} />);
 
-		expect(container.querySelector(".h-\\[250px\\]")).toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent("serviceTracker.loading");
 		expect(apiMocks.fetchMonitor).not.toHaveBeenCalled();
 	});
 

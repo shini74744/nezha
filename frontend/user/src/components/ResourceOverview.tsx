@@ -1,6 +1,6 @@
 import { CpuChipIcon, CircleStackIcon, ShareIcon } from "@heroicons/react/24/outline";
 import { ArrowLeftRight, Server } from "lucide-react";
-import { useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ResourceCardKey } from "@appearance/shared/resource-cards";
 import { CpuDistribution, type CpuBandCounts, type CpuView } from "@/components/CpuDistribution";
@@ -10,6 +10,7 @@ import { DiskIORates } from "@/components/DiskCardHeader";
 import { formatBytes } from "@/lib/format";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
+import "./connection-total.css";
 
 export type ResourceTotals = {
 	tcp: number;
@@ -74,7 +75,11 @@ export default function ResourceOverview({ totals, online, visible, cpuView, onC
 			icon: ShareIcon,
 			accent: "text-emerald-700 dark:text-emerald-400",
 			value: samples ? connectionCount(tcp + udp) : "—", unit: samples ? "Conn" : "",
-			detail: samples ? `TCP ${connectionCount(tcp)} · UDP ${connectionCount(udp)}` : "TCP — · UDP —",
+			detail: <>
+				<span className="min-w-0">TCP <span data-protocol-count="tcp">{samples ? connectionCount(tcp) : "—"}</span></span>
+				<span className="@max-[195px]:hidden"> · </span>
+				<span className="min-w-0">UDP <span data-protocol-count="udp">{samples ? connectionCount(udp) : "—"}</span></span>
+			</>,
 		},
 		averageCpu: {
 			icon: CpuChipIcon,
@@ -112,9 +117,9 @@ export default function ResourceOverview({ totals, online, visible, cpuView, onC
 				const next = mode && t(`serverOverview.${mode.active ? key : mode.alt}`);
 				const reporting = diskRatesVisible ? t("serverOverview.reportingNodes", { count: totals.ioHosts, online }) : "";
 				return (
-					<Card key={key} className={cn("relative grid min-w-0 grid-cols-1 content-center px-3 py-2 max-[359px]:px-2 sm:px-5 sm:py-3", key === "connections" && "@container grid-cols-[minmax(0,1fr)_auto]", window.CustomBackgroundImage && "bg-card/70")}>
-						<dt className={cn("col-start-1 row-start-1 flex items-center gap-1.5 text-sm leading-5 font-medium", key === "connections" && "@max-[195px]:col-span-full")}>
-							<span className={cn("flex size-5 shrink-0 items-center justify-center rounded-md bg-current/8 ring-1 ring-current/20", accent)}>
+					<Card key={key} className={cn("relative grid min-w-0 grid-cols-1 content-center px-3 py-2 max-[359px]:px-2 sm:px-5 sm:py-3", key === "connections" && "@container grid-cols-[minmax(0,1fr)_min(45%,5.25rem)]", window.CustomBackgroundImage && "bg-card/70")}>
+						<dt className={cn("col-start-1 row-start-1 flex min-w-0 items-center gap-1.5 text-sm leading-5 font-medium", key === "connections" && "@max-[195px]:gap-1 @max-[165px]:gap-0.5 @max-[165px]:text-xs")}>
+							<span className={cn("flex size-5 shrink-0 items-center justify-center rounded-md bg-current/8 ring-1 ring-current/20", accent, key === "connections" && "@max-[165px]:size-4")}>
 								<Icon aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
 						</span>
 							{mode ? <button type="button" onClick={mode.toggle}
@@ -127,17 +132,19 @@ export default function ResourceOverview({ totals, online, visible, cpuView, onC
 								<span className="sr-only">{reporting}</span>
 							</span>}
 					</dt>
-						<dd aria-hidden={alternate || undefined} className={cn("col-start-1 row-start-2 mt-1 flex flex-wrap items-baseline gap-x-1 tabular-nums", alternate && "invisible", key === "connections" && "@max-[195px]:col-span-full")}>
-							<span className={cn("text-lg font-semibold leading-5", key === "connections" && "min-w-0 [overflow-wrap:anywhere] @max-[145px]:text-sm")}>
+						<dd aria-hidden={alternate || undefined}
+							className={cn("col-start-1 row-start-2 mt-1 flex flex-wrap items-baseline gap-x-1 tabular-nums", key === "connections" && "connection-total", alternate && "invisible")}
+							style={key === "connections" ? { "--count-length": value.length } as CSSProperties : undefined}>
+							<span className={cn("text-lg font-semibold leading-5", key === "connections" && "min-w-0 [overflow-wrap:anywhere]")}>
 								{value}
 							</span>
-							{unit && <span className={cn("text-xs font-medium text-muted-foreground", key === "connections" && "@max-[165px]:sr-only")}>{unit}</span>}
+							{unit && <span className="text-xs font-medium text-muted-foreground">{unit}</span>}
 						</dd>
-						<dd aria-hidden={alternate || undefined} className={cn("col-start-1 row-start-3 mt-0.5 text-[11px] leading-4 text-muted-foreground tabular-nums sm:text-xs", alternate && "invisible", key === "connections" && "col-span-full @max-[195px]:hidden")}>
+						<dd aria-hidden={alternate || undefined} className={cn("col-start-1 row-start-3 mt-0.5 text-[11px] leading-4 text-muted-foreground tabular-nums sm:text-xs", alternate && "invisible", key === "connections" && "col-span-full @max-[195px]:grid @max-[195px]:grid-cols-2 @max-[195px]:gap-x-1 @max-[195px]:[overflow-wrap:anywhere] @max-[145px]:text-[10px]")}>
 							{detail}
 						</dd>
 						{key === "connections" && <ConnectionChanges key={JSON.stringify([group, totals.reporters])}
-							time={time} connected={connected && samples > 0} tcp={tcp} udp={udp} hasSamples={samples > 0} formatCount={connectionCount} />}
+							time={time} connected={connected && samples > 0} tcp={tcp} udp={udp} formatCount={connectionCount} />}
 						{cpuBandsVisible && <dd className="relative z-10 col-start-1 row-start-2 row-end-4 mt-1 min-w-0">
 							<div className="absolute inset-0"><CpuDistribution counts={totals.cpuBands} selected={cpuView} onSelect={onCpuViewChange} /></div>
 						</dd>}

@@ -146,6 +146,7 @@ export function NativeSpeed({
 	return (
 		<span
 			data-native-speed={direction}
+			data-rate-unit={overview ? (f.bits ? "bits" : "bytes") : undefined}
 			data-color={f.color}
 			className={[
         overview ? "nz-network-speed nz-overview-rate" : "",

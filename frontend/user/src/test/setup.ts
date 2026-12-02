@@ -54,6 +54,7 @@ Object.defineProperty(globalThis, "ResizeObserver", {
 });
 
 Object.defineProperty(globalThis, "IntersectionObserver", {
+	configurable: true,
 	writable: true,
 	value: IntersectionObserverMock,
 });

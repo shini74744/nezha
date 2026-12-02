@@ -26,6 +26,7 @@ describe("other legacy appearance parity",()=>{
   expect(node.style.color).toBe("");expect(vi.getTimerCount()).toBe(0);
  });
  it("restores the bottom overlay and signals the copyright fitter",()=>{
+  vi.stubGlobal("IntersectionObserver",undefined);
   vi.useFakeTimers();vi.spyOn(navigator,"userAgent","get").mockReturnValue("Desktop Chrome");
   vi.stubGlobal("innerHeight",600);vi.stubGlobal("scrollY",400);
   vi.spyOn(document.documentElement,"scrollHeight","get").mockReturnValue(1000);

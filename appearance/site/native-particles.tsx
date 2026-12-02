@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import type { Feature } from "./config";
 import { useAppearance } from "./context";
-import { isTouchDevice, useMedia, useScrollPosition } from "./native-hooks";
+import { isTouchDevice, useMedia, usePastScrollThreshold } from "./native-hooks";
 import { FeatureScope } from "./scope";
 
 export function NativeCanvas({
@@ -224,14 +224,14 @@ function Snow({ config }: { config: Feature }) {
 	);
 }
 function BackToTop() {
-	const scroll = useScrollPosition();
+	const visible = usePastScrollThreshold(300);
 	return (
 		<button
 			type="button"
 			id="backToTop"
 			className="nz-native-back-top"
 			aria-label="返回顶部"
-			hidden={scroll <= 300}
+			hidden={!visible}
 			onClick={() =>
 				window.scrollTo({
 					top: 0,

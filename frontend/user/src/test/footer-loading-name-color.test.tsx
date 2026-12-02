@@ -14,6 +14,7 @@ function fixture(connected=true,loaded=true,enabled=true){
  return <WebSocketContext.Provider value={socket}><AppearanceProvider raw={JSON.stringify(config)}><NativeFooterIP/></AppearanceProvider></WebSocketContext.Provider>;
 }
 beforeEach(()=>{
+ vi.stubGlobal("IntersectionObserver",undefined);
  vi.stubGlobal("fetch",vi.fn((_url:any,o:any)=>new Promise((_r,reject)=>o.signal.addEventListener("abort",()=>reject(new DOMException("Aborted","AbortError"))))));
  vi.useFakeTimers();pageHeight=600;resize=()=>{};disconnect.mockClear();
  vi.spyOn(navigator,"userAgent","get").mockReturnValue("Desktop Chrome");
@@ -28,6 +29,23 @@ afterEach(()=>{cleanup();globalThis.ResizeObserver=OriginalResizeObserver;vi.use
 const tick=(ms=1000)=>act(()=>vi.advanceTimersByTime(ms));
 const visible=(view:ReturnType<typeof render>)=>view.container.querySelector<HTMLElement>("[data-native-footer-ip]")!.dataset.visible;
 describe("footer IP loading and geometry gate",()=>{
+ it("observes the document end without reading its height during scrolling",()=>{
+  let notify:(visible:boolean)=>void=()=>{};
+  const disconnect=vi.fn();
+  vi.stubGlobal("IntersectionObserver",class {
+   constructor(callback:IntersectionObserverCallback){notify=visible=>callback([{isIntersecting:visible} as IntersectionObserverEntry],this as unknown as IntersectionObserver);}
+   observe=vi.fn();disconnect=disconnect;
+  });
+  const view=render(fixture());
+  const height=vi.mocked(Object.getOwnPropertyDescriptor(document.documentElement,"scrollHeight")!.get!);
+  height.mockClear();
+  for(let i=0;i<10;i++) window.dispatchEvent(new Event("scroll"));
+  expect(height).not.toHaveBeenCalled();
+  act(()=>notify(true));tick(120);expect(visible(view)).toBe("true");
+  act(()=>notify(false));expect(visible(view)).toBe("false");
+  view.unmount();expect(disconnect).toHaveBeenCalledOnce();
+  expect(document.querySelector("[data-footer-bottom-marker]")).toBeNull();
+ });
  it.each(["Mozilla/5.0 (iPhone) Mobile", "Mozilla/5.0 (Linux; Android 14) Chrome", "Mozilla/5.0 (iPad) Mobile", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15)"])("never mounts or probes on mobile/tablet %s", ua=>{
   vi.stubGlobal("navigator", Object.create(navigator, {userAgent:{value:ua},maxTouchPoints:{value:5}}));
   const view=render(fixture());tick();

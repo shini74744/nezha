@@ -46,7 +46,6 @@ import {
 import { cn, formatTime } from "@/lib/utils";
 import { monitorQueryOptions, MONITOR_REFRESH_INTERVAL } from "@/lib/monitor-query";
 import type { NezhaMonitor, ServerMonitorChart } from "@/types/nezha-api";
-import NetworkChartLoading from "./NetworkChartLoading";
 import { Label } from "./ui/label";
 import { Switch } from "./ui/switch";
 
@@ -213,7 +212,7 @@ export function NetworkChart({
 			<button type="button" className="ml-2 underline" disabled={isFetching} onClick={() => refetch()}>
 				{t("statistics.retry")}
 			</button>
-		</div>) : !monitorData ? <NetworkChartLoading /> : !monitors.length ? <div role="status" className="rounded-lg border p-4 text-sm text-muted-foreground">{t("monitor.noData")}</div> : null;
+		</div>) : !monitorData ? <div role="status" className="rounded-lg border p-4 text-sm text-muted-foreground">{t("serviceTracker.loading")}</div> : !monitors.length ? <div role="status" className="rounded-lg border p-4 text-sm text-muted-foreground">{t("monitor.noData")}</div> : null;
 
 	return (
 		<NetworkChartClient

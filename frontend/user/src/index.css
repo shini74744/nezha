@@ -198,6 +198,25 @@
 		background-color: hsl(30 15% 8%);
 		color-scheme: dark;
 	}
+	@media (hover: hover) and (pointer: fine) {
+		html {
+			/* Keep the same viewport width as live filters add or remove rows. */
+			overflow-y: scroll;
+			scrollbar-gutter: stable;
+		}
+	}
+	html { --page-scroll-thumb: hsl(0 0% 89.8%); }
+	html.dark { --page-scroll-thumb: hsl(0 0% 14.9%); }
+	html::-webkit-scrollbar {
+		@apply h-2.5 w-2.5;
+	}
+	html::-webkit-scrollbar-track {
+		background: transparent;
+	}
+	html::-webkit-scrollbar-thumb {
+		@apply rounded-full border border-solid border-transparent bg-clip-padding;
+		background-color: var(--page-scroll-thumb);
+	}
 	body {
 		@apply bg-background text-foreground;
 		/* font-feature-settings: "rlig" 1, "calt" 1; */

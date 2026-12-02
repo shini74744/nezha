@@ -18,16 +18,19 @@ export function isTouchDevice() {
 		(/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0)
 	);
 }
-export function useScrollPosition(enabled = true) {
-	const [y, setY] = useState(() => window.scrollY);
+export function usePastScrollThreshold(threshold: number, enabled = true) {
+	const [past, setPast] = useState(() => window.scrollY > threshold);
 	useEffect(() => {
 		if (!enabled) return;
 		let frame = 0;
+		let previous: boolean | undefined;
 		const update = () => {
 			if (!frame)
 				frame = requestAnimationFrame(() => {
 					frame = 0;
-					setY(window.scrollY);
+					const next = window.scrollY > threshold;
+					if (next !== previous) setPast(next);
+					previous = next;
 				});
 		};
 		window.addEventListener("scroll", update, { passive: true });
@@ -36,6 +39,6 @@ export function useScrollPosition(enabled = true) {
 			window.removeEventListener("scroll", update);
 			cancelAnimationFrame(frame);
 		};
-	}, [enabled]);
-	return y;
+	}, [enabled, threshold]);
+	return past;
 }
