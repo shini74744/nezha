@@ -34,13 +34,11 @@
 - Linux 程序 SHA-256：37918df26cc371e180b864f37715088bc6e1a39f6a20d8cd865a085f7ec67e91。
 - Windows EXE SHA-256：e9d77451cb61e3b6ac93ee6eda6c47bf270f913eb400298261ca507ca2291420。
 
-阿里通过自有 nezha.sh update 更新，停收上报、排空队列、落盘、关闭、退出标记顺序正确，随后新进程 HTTP 200、持续接收上报。备份位于 /opt/nezha/backups/update-20261008T102411Z-39463。
+管理脚本更新成功，各停机阶段按序完成，新进程 HTTP 就绪并持续接收上报。
 
-上线核对：119 个节点身份/归属、1 个用户、18 个服务、配置和终端密钥摘要均与更新前一致；TSDB 原目录不变，SQLite 0600 且 quick_check=ok。运行进程和磁盘程序摘要匹配正式包；服务 enabled、Restart=always、NRestarts=0。WebSocket 连续两帧各 119 个节点、时间递增。观察窗口内未发现快照写入失败、数据库锁定、缺表、panic 或未完成停机。
+已核对节点身份与归属、账号、服务、配置、终端密钥和历史目录。SQLite quick_check 通过，服务进程与磁盘程序的摘要匹配正式包，WebSocket 数据持续更新。
 
 1440px 电脑与 390px 触控手机只读页面验收通过：详情、连通性、BGP、流媒体接口 200；标签及历史快照切换均保持 scrollY=180，没有横向溢出或页面脚本错误，IPv4-only 节点隐藏 IPv6；未发起管理写请求。
-
-证据目录：构建机 /tmp/ddnezha-build/windows-fix-20261008；阿里 /opt/nezha/backups/windows-update-20261008.LQoXfzkJ。未清理旧备份或已有无关工作文件。
 
 ## 适用边界
 

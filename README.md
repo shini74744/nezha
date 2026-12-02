@@ -20,6 +20,8 @@ Linux systemd 部署请使用[本仓库 Releases](https://github.com/shini74744/
 
 ## 二开新增功能
 
+- **首页概览与排序**：后台可开关、排列四张扩展卡片。前台可查看连接变化、筛选 CPU 负载，切换 Swap 或磁盘读写，并按 TCP、UDP 或磁盘指标排列服务器。见[首页扩展卡片](docs/appearance-settings.md#首页扩展卡片)和[前台临时排序](docs/server-order.md#前台临时排序)。
+
 - **账单显示与服务器 IP**：每台机器可独立隐藏价格或剩余天数，默认显示；SSH 安全页支持 IP 搜索；后台服务器列表保留离线机器最后上报的地址。见 [v0.0.32 更新范围](docs/release-parity-v032.md)。
 
 > 主面板正式版本从 `v0.0.1`、自有 Agent 从 `v1.0.0` 重新编号，保留既有功能与数据，不是上游同名旧版。包含一机一密、认证防火墙、双栈地区延迟及自动快照。升级顺序和新旧版本兼容见 [版本重新编号](docs/version-renumbering.md)，完整变更见 [更新记录](CHANGELOG.md)。

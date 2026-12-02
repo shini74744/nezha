@@ -14,11 +14,11 @@ protection, footer, sideImage, network, snow, fragments, heart, sakura, stars,
 live2d, analytics。
 参数和默认值以 appearance/defaults/manifest.json 为准，前后台使用同一份清单。
 原脚本的域名锁和域名跳转已移除；模型、图片、视频、字体、访客位置及统计接口仍依赖对应外部服务。
-## 源码位置（build-host）
-- 后端：/tmp/ddnezha-build/repo
-- 管理前端：/tmp/ddnezha-build/admin-frontend-src
-- 默认前台：/tmp/ddnezha-build/user-frontend-src（基础 v2.4.2 / e0e90ac）
-- 来源核对与转换工具：/tmp/ddnezha-build/beautification-reference
+## 源码位置
+- 后端：仓库根目录。
+- 管理前端：`frontend/admin/`。
+- 默认前台：`frontend/user/`。
+- 美化设置、主题和公开默认值：`appearance/`。
 - jm 基线：07738cc3023094e06c6e6b39478c9f9bc43866c8
 - xjs 基线：9e4394a2c8dac8a89af671e827d3bb403bcbaa81
 - 保留 Live2D 和 Font Awesome 的许可证及本地静态资源。
@@ -30,7 +30,7 @@ live2d, analytics。
 - 原生效果生命周期、手机、SPA、Live2D 模型与工具、配置保存重启、最终打包页面另行回归。
 - 本次只撤销后台服务器页特殊全宽布局，保留时间显示修复和原有服务器管理功能。
 ## 重建与发布
-先构建两个前端，再通过 /tmp/ddnezha-build/build.sh 用 Go 1.26.8 打包。
+在仓库根目录设置指向已获许可的 GeoIP 数据库的 `GEOIP_DB`，再运行 `bash script/build-custom.sh` 构建前端并打包面板。
 完成清单工具 complete-manifest.mjs 会过滤已移除的两项；不要重跑非幂等的 integrate-native.mjs。
 live-custom-code.snapshot.json、配置备份和 smoke 测试数据库不应提交到公共仓库。
 生产升级前先备份 app、完整 data 和 systemd 服务文件，校验 ID/UUID 及其他配置未改变。

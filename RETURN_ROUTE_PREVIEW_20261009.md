@@ -1,4 +1,4 @@
-# 2026-10-09 阿里预览验证记录
+# 2026-10-09 回程检测预览验证记录
 
 ## 范围
 
@@ -15,9 +15,6 @@
 
 - 版本：`custom-2026.10.09-return-route-preview1`
 - 程序 SHA-256：`f94c7d297e3cc7ef7302ce4fc62c01257b6a94ed76ab512daaf399de9c911d00`
-- 证据目录：`/tmp/ddnezha-build/background-settings-20261009`
-- 阿里部署记录：`/opt/nezha/backups/return-route-20261009`
-- 可恢复备份：`/opt/nezha/backups/update-20261008T173010Z-43839`
 
 ## 构建与测试
 
@@ -32,17 +29,17 @@
 
 ## 执行中遇到的测试环境问题
 
-- 构建机内存 4 GB，同时运行竞态测试、编译和浏览器造成 OOM，任务进程中断；阿里不受影响。改为串行并限制 Go 内存后重跑相应用例和构建，均通过。
+- 并行运行竞态测试、编译和浏览器曾耗尽测试机内存。串行重跑并限制 Go 内存后，相关用例与构建通过。
 - 首轮后端测试因工具默认 umask 077 导致既有降权子进程测试不能执行临时助手；使用项目构建要求的 umask 022 完整重跑通过，未修改程序以绕过测试。
 - 线上只读验证器最初错误期待未认证响应含 success=false；实际既有协议为 error=ApiErrorUnauthorized。修正验证器断言后鉴权检查通过，未修改线上鉴权行为。
 
 ## 阿里部署核对
 
 - 管理脚本依次确认：停止新上报、处理已接收数据、写入及关闭数据库、进程退出、备份、启动并等待 HTTP 就绪；没有强制结束生产进程。
-- 119 个节点的身份信息、用户、监控任务、定时任务、配置和终端密钥指纹保持一致，TSDB 目录未替换。
+- 节点身份、用户、监控与定时任务、配置和终端密钥指纹保持一致，TSDB 目录保留。
 - SQLite integrity=ok，节点记录时间继续推进；运行程序 SHA 与构建产物一致，服务 active/running、NRestarts=0、开机启用且 Restart=always。
 - 线上 57 个前台与 12 个后台 JS/CSS 的内容 SHA 与本次构建完全一致。
-- 访客回程只读、管理设置拒绝未认证读取；WebSocket 连续 3 帧均 119 节点且时间推进，新独立开关字段完整。
+- 访客回程只读，未认证请求无法获取管理设置。连续三帧 WebSocket 返回相同节点集合，时间戳持续推进。
 
 ## 验证边界
 
@@ -54,10 +51,9 @@
 
 - `live-qa.log` 最终 `LIVE_BACKGROUND_RETURN_ROUTE_PASS`；1440/390/320 均验证实际线上背景配置、Logo 正常显示且无背景动画继承、回程访客只读、磁盘标题切换、后台六组折叠菜单及末尾载入效果。
 - 通过浏览器响应替换验证图片/视频延迟准备、电脑 left/2.4s 与手机 zoom/0.7s 独立配置。仅测试上下文替换，无生产设置写入，记录 writes=[]、page errors=[]；无页面水平溢出。
-- 实际保存配置为电脑 center/1.2s、手机直接显示，本轮没有替用户修改这些选项。实际移动端背景源有一次失败后自动换源成功。
+- 移动端背景在资源加载失败后成功切换到后备资源。
 - 线上已有部分第三方图片、字体、统计/外链组件请求失败（ORB、DNS、源站限制），不等于应用 JS 报错；未扩大范围去替换用户自定义地址。Logo 已正常显示，可回退内置图标。
 - 视觉检查覆盖实际线上手机页、窄屏后台展开状态，以及默认/Doraemon 的回程截图。保持既有控件风格、手机单列/桌面分列、独立折叠内容，不增加新的样式体系。
-- 本轮自建 Vite、传输服务及浏览器进程已退出；18475–18479、18765 无遗留监听。保留构建和回滚证据，不清理用户运行数据。
 
 ## Preview3: footer and return-route comparison (2026-10-09)
 
@@ -79,7 +75,6 @@ Pre-deployment verification:
 - Additional permission-downgrade comparison test: 1/1 passed.
 - TypeScript builds passed; scoped lint has no errors (existing style/index
   warnings are not converted into unrelated source changes).
-- Evidence: /tmp/ddnezha-build/footer-route-polish-20261009.
 
 Deployment:
 - Built version: custom-2026.10.09-return-route-preview3.
@@ -88,17 +83,16 @@ Deployment:
   shutdown/restart, two crash recoveries, Agent reports and SQLite integrity.
 - Ali manager confirmed admission closed → reports persisted/storage closed →
   exited before binary replacement. No forced termination.
-- Backup: /opt/nezha/backups/update-20261009T043626Z-48786.
-- Preservation checks passed for 119 server identities, users/services/crons,
+- Preservation checks passed for server identities, users, services, schedules,
   config and key hashes, SQLite permissions, TSDB inode, and all three network
-  policies. Return auto policy remains enabled / 6 hours / 1 day.
+  policies.
 - Active/running, NRestarts=0, enabled, Restart=always; HTTP 200; report timestamps
   advanced. 57 public + 12 admin assets match build SHA256; three WS frames each
-  contain 119 nodes and advance. Anonymous admin settings remain denied.
+  contain the same node set with advancing timestamps. Anonymous admin settings remain denied.
 - Git HEAD unchanged at custom-2026.10.08.6; no commit/push.
 
 Live acceptance:
-- Real saved node 63: three completed snapshots and both IPv4/IPv6 available.
+- Verified saved snapshots for both IPv4 and IPv6.
   Desktop 1440 and mobile-UA/touch contexts 390/320/454 passed read-only UI checks.
 - All visible IPv4 card RTTs match the API's destination sample-weighted mean;
   targets remain absent and response-local comparison groups are present.
@@ -126,7 +120,6 @@ Live acceptance:
 - 82 项相关浏览器回归通过（两套主题、明暗、320/390/768/1440 像素按场景覆盖）；范围包括单项、BGP/回程比较、权限、IPv6、快照滚动、紧凑间距。手机为浏览器模拟，不是物理 iPhone/Safari 测试。
 - networkinsight/controller Go 测试通过；Return 并发 race 检查通过。
 - 实际发布程序验证正常停机、两次异常退出恢复、Agent 回程任务（包含单项与重复请求）、自动时钟周期及 SQLite 完整性通过。
-- 阿里版本 custom-2026.10.09-return-route-preview4，SHA256 57204b2f7edd9b182d667481060fea23581244878b4451d569fe50d72cf8bf1f。
-- 119 节点、身份、配置、密钥、TSDB 目录、检测策略前后保持一致，上报继续推进。旧程序及数据备份 /opt/nezha/backups/update-20261009T051553Z-49222。
+- 节点身份、配置、密钥、TSDB 目录与检测策略在升级前后一致，上报继续推进。
 - 线上 57 个前台／12 个管理端静态资源哈希一致；WebSocket 帧持续推进，访客不可发起检测或获取管理设置。1440/390/320/454 像素线上只读验收通过，未触发测试 POST。
 - 构建机临时 Vite 与传输服务已停止；未提交或推送 GitHub。

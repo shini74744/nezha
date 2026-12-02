@@ -20,6 +20,10 @@
 
 Agent 继续验证通道清单、来源提交、平台 ZIP 和 SHA-256，拒绝跨组件标签、错误资产、预发行版和普通自动更新降级。哈希与包来自同一个 HTTPS 仓库，用于检测损坏，不等同于独立数字签名。
 
+## 核对面板下载
+
+打开面板对应的 Release，按系统选择 `dashboard-linux-amd64.zip` 或 `dashboard-windows-amd64.zip`。`version.txt` 记录程序版本，`SOURCE_COMMIT.txt` 记录构建所用的源码提交，`SHA256SUMS` 列出每个文件的摘要。Linux 可运行 `sha256sum dashboard-linux-amd64.zip`，Windows PowerShell 可运行 `Get-FileHash dashboard-windows-amd64.zip -Algorithm SHA256`，将结果与清单中同名文件的摘要核对。
+
 ## 安装与升级
 
 主面板见 [管理说明](../PANEL_MANAGEMENT.md)。现有安装先 `update_script` 再 `update`，备份包含数据库和 `agent-credentials.key` 等加密密钥。
@@ -54,7 +58,7 @@ v1.0.1 已从统一仓库更新，但不能原地升级为独立目录：v1.0.2 
 - 只递增实际变更组件的版本。不得改写已发布标签／附件；新修复发下一个版本。
 - 在准备分支更新版本文件和代码，测试管理脚本、Agent 更新器与安装器，以及主面板和 Agent 的各自 Go module。验证手机／电脑安装入口。
 - 源码中的 `pkg/geoip/geoip.db` 是占位文件。必须在源码导出后恢复已核验的 GeoIP 构建输入，运行 `go test -tags go_json,releaseassets ./pkg/geoip`；最终 Linux／Windows 安装包还须通过实际 GeoIP RPC 验收，不能只检查文件存在或页面返回 200。
-- 面板使用既有已核验的 Linux 构建及 Windows 原生工作流；Agent 使用根目录 `agent-release.yml`，18 个平台构建依赖 Linux／Windows／macOS 测试通过。
+- 面板 v0.0.40 的 Linux amd64 和 Windows amd64 包共用前端及 GeoIP 输入。`windows-release.yml` 支持用 `build_linux` 同时构建 Linux 包。Agent 由独立的 `agent-release.yml` 构建。
 - 先创建草稿、上传校验完整的资产，再重新下载核对 SHA-256、ZIP 内容、版本和来源提交。**未经验收不要更新 main 的版本入口。**
 - Agent Release 发布时设 `--latest=false`；主面板可保留仓库 Latest，照顾尚未更新脚本的安装。新安装器／更新器都走独立入口，不依赖 Latest。
 - 两个组件需要一起发布时，先确认两套资产均已发布并可下载，再把测试提交快进到 main，原子启用两个版本入口。不要把版本文件提前指向尚不存在的安装包。

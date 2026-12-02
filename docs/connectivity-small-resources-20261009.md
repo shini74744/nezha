@@ -26,17 +26,14 @@
 
 ## 证据
 
-构建机证据目录：`/tmp/ddnezha-build/connectivity-warm-20261009`；完整浏览器日志：`/tmp/ddnezha-build/qa-responsive-warm-resources-final-20261009.log`。
 程序 SHA-256：`d8cb23ba4022630e091830d1a591f4582c87b91af43c6b392d792d1a571b9063`。
-部署后验收记录保存在同目录及阿里 `/opt/nezha/backups/connectivity-warm-20261009`，不包含凭据明文。
 
 ## 阿里部署确认
 
 按管理脚本完成停止接收上报、处理已接收数据、写入并关闭数据库、退出、备份和启动；切换流程约 55 秒。
-119 个节点身份、用户／服务／任务数量、配置文件、密钥、TSDB 目录及三类检测策略保持一致。
+节点身份、账号、服务、任务、配置、密钥和检测策略在更新前后一致。
 SQLite quick_check 为 ok，新进程与安装包哈希一致，systemd active/running、enabled、Restart=always、NRestarts=0。
-快照时间继续推进；线上 110 个检测点的主机与新目录匹配，仍为服务器 3 个正式样本；访客无发起服务器检测权限。
-57 个前台及 12 个管理端 JS/CSS 文件与构建产物哈希逐一一致，WebSocket 三帧均持续返回 119 节点且时间递增。
-回滚备份：`/opt/nezha/backups/update-20261009T060616Z-49908`。Git HEAD 保持 `custom-2026.10.08.6`，未提交、未推送 GitHub。
+新快照时间继续推进；检测目录和服务器采样符合预期，访客无法发起服务器检测。
+发布的前后台静态资源与构建产物哈希一致，连续三帧 WebSocket 返回相同节点集合且时间递增。
 
 线上 320／390／1440 宽度只读验收通过：各显示 110 个站点，无横向溢出、页面脚本错误或意外写操作。

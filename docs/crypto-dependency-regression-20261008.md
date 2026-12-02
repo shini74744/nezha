@@ -31,8 +31,6 @@
 
 ## 验证记录
 
-构建机日志目录：`/tmp/ddnezha-build/crypto-fix-20261008`。
-
 - 新增依赖门禁测试通过。
 - `go mod verify` 通过。
 - 生产入口源码漏洞扫描通过，剩余 1 条未导入的 OpenPGP 模块公告。
@@ -59,17 +57,15 @@
 
 [自有 Release custom-2026.10.08.3](https://github.com/shini74744/nezha/releases/tag/custom-2026.10.08.3) 已发布为 latest，标签指向 `custom-2026.10.08.3`。5 个发布资产均上传完成，GitHub 返回的资产校验值与构建产物一致。
 
-阿里通过 `bash /opt/nezha/nezha.sh update` 完成更新，退出 0。下载校验后，真实日志确认停止接收新上报、排空 Agent、排空服务队列、落盘、关闭和退出，再启动新版本；旧程序与一致性备份保留在 `/opt/nezha/backups/update-20261008T092817Z-38800`。
+使用面板管理脚本完成更新，退出码为 0。已核对停止接收新上报、排空队列、落盘、关闭和重新启动的顺序。
 
 上线验收：
 
 - 磁盘程序和运行中进程的 SHA-256 均匹配正式包，版本为 custom-2026.10.08.3，HTTP 200。
-- 119 个节点身份/归属、1 个用户、18 个服务、配置及终端密钥保持不变；SQLite quick_check=ok、权限 0600，TSDB 目录 inode 保留。
-- 新快照时间递增，WebSocket 连续收到包含 119 个节点的两帧实时数据。
+- 节点身份、归属、用户和服务记录及密钥保持一致。SQLite quick_check 通过，数据库权限和 TSDB 目录保留。
+- 新快照时间递增，连续两帧实时数据包含相同节点集合。
 - 服务 active，NRestarts=0，开机启动 enabled，Restart=always；自有管理脚本未被替换。
 - 上线观察窗口内未发现快照写入失败、数据库锁定、缺表、panic 或停机未完成标记；不将有限观察宣称为未来永无故障。
 - 1440px 电脑与 390px 触控手机的只读页面检查通过：详情、连通性、BGP、流媒体接口 200，标签和 BGP 历史快照切换保持 scrollY=180，没有横向溢出或页面脚本错误；IPv4-only 节点不显示 IPv6，未发起管理写请求。
-
-构建机保存 `live-alibaba-smoke.log`、截图及 `live-alibaba-verified/report.json`；阿里核对证据保存在 `/opt/nezha/backups/crypto-update-20261008.7W1wvktQ`。此次没有清理现有备份或无关未跟踪数据。
 
 发布源码提交 `dec3de8` 的 [GitHub Actions](https://github.com/shini74744/nezha/actions/runs/37756649401) 已完成：Ubuntu 普通测试与构建、macOS 普通测试与构建、Linux race/quality、Linux Agent 压测均成功。Windows 仍因原有 `TestTerminalCommandEncryptionAndKey` 的 Unix 密钥权限断言失败，汇总门禁因此失败；新增依赖检查没有失败。该问题按此前要求暂缓，不称为全平台 CI 全绿。[CodeQL 工作流](https://github.com/shini74744/nezha/actions/runs/37756649256) 执行成功，不表示修改或关闭既有告警。后续提交只更新本验收文档，未改变发布源码。
