@@ -71,7 +71,7 @@ function BackendErrorState({ error }: { error: unknown }) {
 	const message = getErrorMessage(error);
 
 	return (
-		<div className="flex min-h-96 flex-col items-center justify-center px-4 text-center">
+		<div data-home-pending className="flex min-h-96 flex-col items-center justify-center px-4 text-center">
 			<div className="flex max-w-md flex-col items-center gap-2">
 				<p className="text-sm font-semibold text-stone-900 dark:text-stone-100">
 					{t("error.backendUnavailableTitle")}
@@ -531,7 +531,7 @@ export default function Servers({
 	if (!connected && !lastData) {
         if(presentation) return <presentation.Loading/>;
 		return (
-			<div className="flex flex-col items-center min-h-96 justify-center ">
+			<div data-home-pending className="flex flex-col items-center min-h-96 justify-center">
 				<div className="font-semibold flex items-center gap-2 text-sm">
 					<Loader visible={true} />
 					{t("info.websocketConnecting")}
@@ -543,7 +543,7 @@ export default function Servers({
 	if (!nezhaWsData) {
         if (presentation) return <presentation.Loading/>;
 		return (
-			<div className="flex flex-col items-center justify-center ">
+			<div data-home-pending className="flex flex-col items-center justify-center">
 				<p className="font-semibold text-sm">{t("info.processing")}</p>
 			</div>
 		);

@@ -193,6 +193,8 @@ export function NativeMobileSponsor() {
   };
   const schedule=()=>{if(!frame)frame=requestAnimationFrame(update)};
   const resize=new ResizeObserver(schedule);resize.observe(footer);
+  // The list can move the footer without changing the footer's own size.
+  if (footer.parentElement) resize.observe(footer.parentElement);
   window.addEventListener("scroll",schedule,{passive:true});window.addEventListener("resize",schedule);
   window.visualViewport?.addEventListener("resize",schedule);window.visualViewport?.addEventListener("scroll",schedule);
   schedule();

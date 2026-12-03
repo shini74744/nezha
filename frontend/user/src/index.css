@@ -469,3 +469,19 @@
 @media (prefers-reduced-motion: reduce) {
  .detail-pane-enter { animation: none; }
 }
+
+/* Before the first server snapshot, the loading area fills the space above the mobile footer. */
+@media (max-width: 640px), (pointer: coarse) and (max-height: 640px) {
+	[data-home-layout]:has(> main > [data-home-pending]) {
+		min-height: 100dvh;
+	}
+
+	[data-home-layout] > main:has(> [data-home-pending]) {
+		min-height: 0;
+	}
+
+	[data-home-layout] > main > [data-home-pending] {
+		flex: 1 0 auto;
+		min-height: min-content;
+	}
+}
