@@ -528,23 +528,14 @@ export default function Servers({
 		return <BackendErrorState error={currentBackendError || new Error(t("info.websocketConnecting"))} />;
 	}
 
-	if (!connected && !lastData) {
-        if(presentation) return <presentation.Loading/>;
+	if (!nezhaWsData) {
+		if (presentation) return <presentation.Loading />;
 		return (
 			<div data-home-pending className="flex flex-col items-center min-h-96 justify-center">
 				<div className="font-semibold flex items-center gap-2 text-sm">
 					<Loader visible={true} />
 					{t("info.websocketConnecting")}
 				</div>
-			</div>
-		);
-	}
-
-	if (!nezhaWsData) {
-        if (presentation) return <presentation.Loading/>;
-		return (
-			<div data-home-pending className="flex flex-col items-center justify-center">
-				<p className="font-semibold text-sm">{t("info.processing")}</p>
 			</div>
 		);
 	}

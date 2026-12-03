@@ -353,34 +353,18 @@ describe("Servers page", () => {
   expect(screen.getByText("info.noServers")).toBeInTheDocument();
   expect(screen.getByText("Ready bottom")).toBeInTheDocument();
  });
-	it("renders websocket loading and processing states", () => {
-		const { rerender } = renderServerPage({
-			connected: false,
-			lastData: null,
-		});
+	it("keeps the same connecting indicator until the first server snapshot arrives", async () => {
+		const { updateWebsocket } = renderServerPage({ connected: false, lastData: null });
+		const indicator = screen.getByText("info.websocketConnecting");
 
-		expect(screen.getByText("info.websocketConnecting")).toBeInTheDocument();
+		updateWebsocket({ connected: true, lastData: null });
+		expect(screen.getByText("info.websocketConnecting")).toBe(indicator);
+		expect(screen.queryByText("info.processing")).not.toBeInTheDocument();
 
-		rerender(
-			<SortProvider>
-				<StatusProvider>
-					<WebSocketContext.Provider
-						value={{
-							lastData: null,
-							connected: true,
-							messageHistory: [],
-							reconnect: vi.fn(),
-							needReconnect: false,
-							setNeedReconnect: vi.fn(),
-						}}
-					>
-						<Servers />
-					</WebSocketContext.Provider>
-				</StatusProvider>
-			</SortProvider>,
-		);
-
-		expect(screen.getByText("info.processing")).toBeInTheDocument();
+		const server = createServer({ name: "First snapshot" });
+		updateWebsocket({ connected: true, lastData: websocketPayload([server]) });
+		expect(await screen.findByText(server.name)).toBeInTheDocument();
+		expect(indicator).not.toBeInTheDocument();
 	});
 
 	it("renders a centered backend error instead of a 500 page", async () => {
