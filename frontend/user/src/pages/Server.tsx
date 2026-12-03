@@ -530,11 +530,14 @@ export default function Servers({
 
 	if (!nezhaWsData) {
 		if (presentation) return <presentation.Loading />;
+		const loadingLanguage = safeLocalStorage.getItem("language")
+			|| displaySettings?.data?.config?.language
+			|| import.meta.env.VITE_HOME_LOADING_LANGUAGE;
 		return (
 			<div data-home-pending className="flex flex-col items-center min-h-96 justify-center">
 				<div className="font-semibold flex items-center gap-2 text-sm">
 					<Loader visible={true} />
-					{t("info.websocketConnecting")}
+					{(loadingLanguage || !displaySettingsLoading) && t("info.websocketConnecting", { lng: loadingLanguage })}
 				</div>
 			</div>
 		);

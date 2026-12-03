@@ -355,7 +355,7 @@ describe("Servers page", () => {
  });
 	it("keeps the same connecting indicator until the first server snapshot arrives", async () => {
 		const { updateWebsocket } = renderServerPage({ connected: false, lastData: null });
-		const indicator = screen.getByText("info.websocketConnecting");
+		const indicator = await screen.findByText("info.websocketConnecting");
 
 		updateWebsocket({ connected: true, lastData: null });
 		expect(screen.getByText("info.websocketConnecting")).toBe(indicator);
