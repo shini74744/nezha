@@ -36,7 +36,9 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(panel).toHaveAttribute("data-visible", "true")
         await expect.poll(gap).toBeCloseTo(0, 0)
         const rect = (await box.boundingBox())!
-        expect(Math.abs(rect.x * 2 + rect.width - 700)).toBeLessThanOrEqual(2)
+        // The desktop scrollbar gutter is outside the usable page width.
+        const body = (await page.locator("body").boundingBox())!
+        expect(Math.abs(rect.x + rect.width / 2 - (body.x + body.width / 2))).toBeLessThanOrEqual(1)
         await box.getByRole("button",{name:"收起网络信息"}).click()
         await expect(panel).toHaveAttribute("data-visible", "false")
     })
@@ -52,22 +54,28 @@ test("briefly touching the bottom cancels the reveal; settling reveals once with
     const card = panel.locator(".nz-net-card")
     const transitions = await panel.evaluate(async el => {
         const reveal: string[] = []
-        const observer = new MutationObserver(() => reveal.push(el.getAttribute("data-visible")!))
+        let onReveal: () => void = () => {}
+        const shown = new Promise<void>(resolve => { onReveal = resolve })
+        const observer = new MutationObserver(() => {
+            const visible = el.getAttribute("data-visible")!
+            reveal.push(visible)
+            if (visible === "true") onReveal()
+        })
         observer.observe(el, { attributes: true, attributeFilter: ["data-visible"] })
         const pause = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
         const bottom = document.documentElement.scrollHeight
-        scrollTo(0, bottom)
+        scrollTo({ top: bottom, behavior: "instant" })
         dispatchEvent(new Event("scroll"))
-        scrollBy(0, -160)
+        scrollBy({ top: -160, behavior: "instant" })
         dispatchEvent(new Event("scroll"))
         await pause(310)
         const cancelled = reveal.length === 0
-        scrollTo(0, bottom)
+        scrollTo({ top: bottom, behavior: "instant" })
         for (let i = 0; i < 8; i++) {
             dispatchEvent(new Event("scroll"))
             await pause(24)
         }
-        await pause(300)
+        await Promise.race([shown, pause(3000)])
         observer.disconnect()
         return { cancelled, reveal, heightChange: document.documentElement.scrollHeight - bottom }
     })
@@ -90,4 +98,37 @@ test("touch phone keeps the footer network card hidden", async ({browser})=>{
         await expect(page.locator(".nz-footer-left")).toBeInViewport()
         await expect(page.locator("[data-native-footer-ip]")).toHaveCount(0)
     } finally { await ctx.close() }
+})
+
+test("desktop footer sits at the viewport bottom until the first server snapshot", async ({ page }) => {
+    await setupNativeLayout(page, {}, ["footer", "footerIP"])
+    let publish: (() => void) | undefined
+    await page.routeWebSocket("**/api/v1/ws/server", socket => {
+        publish = () => socket.send(JSON.stringify({ now: Date.now(), online: 0, servers: [] }))
+    })
+
+    const pending = page.locator("[data-home-pending]")
+    const gaps = () => page.locator(".nz-footer-side > a").evaluateAll(links =>
+        links.map(link => innerHeight - link.getBoundingClientRect().bottom))
+    const nearBottom = async () => {
+        const distances = await gaps()
+        return distances.length === 2 && distances.every(gap => gap >= 0 && gap <= 24)
+    }
+
+    await page.setViewportSize({ width: 1366, height: 768 })
+    await page.goto(origin)
+    await expect(pending).toContainText("监控连接中")
+    await expect.poll(nearBottom).toBe(true)
+    for (const height of [1080, 488]) {
+        await page.setViewportSize({ width: 1366, height })
+        await expect.poll(nearBottom).toBe(true)
+    }
+    await page.reload()
+    await expect(pending).toContainText("监控连接中")
+    await expect.poll(nearBottom).toBe(true)
+    await expect(page.locator("[data-native-footer-ip]")).toHaveAttribute("data-visible", "false")
+    await expect.poll(() => typeof publish).toBe("function")
+    publish!()
+    await expect(pending).toHaveCount(0)
+    await expect(page.locator(".server-empty-state")).toBeVisible()
 })

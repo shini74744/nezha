@@ -38,6 +38,7 @@ export default function NetworkInterfaceSelect({
 				<button
 					type="button"
 					ref={triggerRef}
+					data-detail-interface-select
 					aria-label={"选择网卡，当前：" + label(selection.value)}
 					title={selection.value===HOME_NETWORK_SELECTION?selection.homeNames?.join(" + "):selection.value || "全部网卡合计"}
 					className="ml-auto flex h-9 min-w-0 max-w-28 shrink items-center justify-center gap-1 rounded-full bg-muted/70 px-2 text-xs text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring sm:max-w-40"

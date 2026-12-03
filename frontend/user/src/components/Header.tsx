@@ -194,21 +194,16 @@ const linkVariables = linksStyle ? {
 					<Button
 						variant="outline"
 						size="sm"
-						className={cn(
-							"hover:bg-white dark:hover:bg-black cursor-default rounded-full flex items-center px-[9px] bg-white dark:bg-black",
-							{
-								"bg-white/70 dark:bg-black/70": customBackgroundImage,
-							},
-						)}
+						type="button"
+						data-header-connection
+						className="flex h-8 cursor-default items-center rounded-full px-[9px]"
 					>
 						{connected ? (
 							<NumericText value={onlineCount} />
 						) : (
 							<Loader visible={true} />
 						)}
-						<p className="text-muted-foreground">
-							{connected ? t("online") : t("offline")}
-						</p>
+						<span>{connected ? t("online") : t("offline")}</span>
 						<span
 							className={cn("h-2 w-2 rounded-full bg-green-500", {
 								"bg-red-500": !connected,

@@ -1,3 +1,4 @@
+import DetailSectionLoading from "@/components/loading/DetailSectionLoading";
 import { LocalErrorBoundary } from "./LocalErrorBoundary";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -11,6 +12,6 @@ export default function DetailPanel({ children }: { children: ReactNode }) {
   const frame = requestAnimationFrame(() => { task = setTimeout(() => setReady(true), 0); });
   return () => { cancelAnimationFrame(frame); clearTimeout(task); };
  }, []);
- if (!ready) return <div data-detail-section-loading role="status" className="rounded-xl border bg-card/70 p-5 text-sm text-muted-foreground">正在加载…</div>;
+ if (!ready) return <DetailSectionLoading />;
  return <div className="detail-pane-enter min-w-0 w-full"><LocalErrorBoundary>{children}</LocalErrorBoundary></div>;
 }

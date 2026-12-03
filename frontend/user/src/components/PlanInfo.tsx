@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { cn, type PublicNoteData } from "@/lib/utils";
 import { carrierRoutes, readNetworkRoutes } from "@/lib/network-routes";
 import RouteLogo from "./RouteLogo";
@@ -6,7 +7,7 @@ import {carrierColorStyle} from "../../../shared/carrier-colors";
 import OtherCarrierBadges from "./OtherCarrierBadges";
 import {extraNotes,extraNoteColor} from "../../../shared/extra-note-colors";
 
-export default function PlanInfo({
+function PlanInfo({
 	parsedData,
 	className,
 }: {
@@ -80,3 +81,5 @@ export default function PlanInfo({
 		</section>
 	);
 }
+
+export default memo(PlanInfo);

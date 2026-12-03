@@ -147,6 +147,27 @@ describe("feature resource ownership", () => {
 	});
 });
 describe("native data widgets", () => {
+	it("shares a clock across online names and releases it after the last name unmounts", () => {
+		vi.useFakeTimers();
+		const config = configOnly(["nameColor"]);
+		config.features.nameColor.list = true;
+		const names = (values: string[]) => (
+			<AppearanceProvider raw={JSON.stringify(config)}>
+				{values.map(name => <NativeName key={name} online>{name}</NativeName>)}
+			</AppearanceProvider>
+		);
+		const timers = vi.getTimerCount();
+		const view = render(names(["A", "B", "C"]));
+		expect(vi.getTimerCount()).toBe(timers + 1);
+		const color = screen.getByText("A").style.color;
+		act(() => { vi.advanceTimersByTime(4000); });
+		expect(screen.getByText("A").style.color).not.toBe(color);
+		expect(screen.getByText("B").style.color).toBe(screen.getByText("A").style.color);
+		view.rerender(names(["B"]));
+		expect(vi.getTimerCount()).toBe(timers + 1);
+		view.unmount();
+		expect(vi.getTimerCount()).toBe(timers);
+	});
 	it("master switch prevents name styles and keeps the original greeting", () => {
 		const c = defaults();
 		render(

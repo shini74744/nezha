@@ -15,12 +15,26 @@ describe("per-server billing visibility", () => {
           expect(!!container.querySelector("[data-billing-price]")).toBe(showPrice === "1");
           expect(!!container.querySelector("[data-billing-expiry]")).toBe(showExpiry === "1");
           expect(!!container.querySelector("[data-expiry-progress]")).toBe(showExpiry === "1" && endDate === billing.endDate);
+          const region = container.querySelector("[data-billing-value]");
+          const hasEstimate = showPrice === "1" && amount === "31USD" && endDate === billing.endDate;
+          expect(!!region).toBe(hasEstimate);
+          if (region) {
+            expect(region.getAttribute("title")).toContain("≈");
+            for (const field of container.querySelectorAll("[data-billing-price], [data-billing-expiry], [data-expiry-progress]")) {
+              expect(field.closest("[title]")).toBe(region);
+            }
+          }
           expect(note.billingDataMod?.amount).toBe(amount);
           expect(note.billingDataMod?.endDate).toBe(endDate);
         }
       );
     }
   }
+  it.each(["", "   "])("keeps just expiry when a price is blank", amount => {
+    const { container } = render(<BillingInfo parsedData={{ billingDataMod: { ...billing, amount } }} />);
+    expect(container.querySelector("[data-billing-price], [data-billing-value]")).toBeNull();
+    expect(container.querySelector("[data-billing-expiry]")).toBeTruthy();
+  });
   it.each([undefined, {}])("legacy notes default to visible with plan=%s", planDataMod => {
     const note = parsePublicNote(JSON.stringify({ billingDataMod: billing, planDataMod }))!;
     const { container } = render(<BillingInfo parsedData={note} />);

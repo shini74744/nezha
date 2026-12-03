@@ -79,6 +79,7 @@
 		"loading": "載入中..."
 	},
 	"serverDetail": {
+		"loading": "正在載入",
 		"status": "狀態",
 		"online": "線上",
 		"days": "天",

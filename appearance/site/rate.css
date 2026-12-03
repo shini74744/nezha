@@ -11,8 +11,8 @@
       .nz-overview-speed-3,.nz-overview-speed-3-dl{animation:nz-legacy-border-glow 1.5s infinite ease-in-out !important;}
       .nz-overview-speed-4{animation:nz-legacy-border-glow 1.5s infinite ease-in-out,nz-legacy-background-pulse 1.8s infinite ease-in-out,nz-legacy-subtle-glow 2s infinite ease-in-out !important;background-color:rgba(255,0,0,0.2) !important;border-radius:4px;}
       .nz-overview-speed-4-dl{animation:nz-legacy-border-glow 1.5s infinite ease-in-out,nz-legacy-background-pulse 1.8s infinite ease-in-out,nz-legacy-subtle-glow 2s infinite ease-in-out !important;background-color:rgba(0,0,255,0.2) !important;border-radius:4px;}
-      .nz-overview-speed-5{animation:nz-legacy-color-glow 1.5s infinite ease-in-out,nz-legacy-background-pulse 1.5s infinite ease-in-out,nz-legacy-text-shadow-pulse 1.2s infinite ease-in-out,nz-legacy-border-glow 1.2s infinite ease-in-out !important;text-shadow:0 0 18px rgba(255,0,0,1) !important;background-color:rgba(255,0,0,0.25) !important;border:1px solid rgba(255,0,0,0.6) !important;border-radius:4px;transform:scale(1.15) !important;transform-origin:center center !important;z-index:10 !important;position:relative !important;}
-      .nz-overview-speed-5-dl{animation:nz-legacy-color-glow 1.5s infinite ease-in-out,nz-legacy-background-pulse 1.5s infinite ease-in-out,nz-legacy-text-shadow-pulse 1.2s infinite ease-in-out,nz-legacy-border-glow 1.2s infinite ease-in-out !important;text-shadow:0 0 18px rgba(0,0,255,1) !important;background-color:rgba(0,0,255,0.25) !important;border:1px solid rgba(0,0,255,0.6) !important;border-radius:4px;transform:scale(1.15) !important;transform-origin:center center !important;z-index:10 !important;position:relative !important;color:rgba(0,0,255,1) !important;}
+      .nz-overview-speed-5{animation:nz-legacy-color-glow 1.5s infinite ease-in-out,nz-legacy-background-pulse 1.5s infinite ease-in-out,nz-legacy-text-shadow-pulse 1.2s infinite ease-in-out,nz-legacy-border-glow 1.2s infinite ease-in-out !important;text-shadow:0 0 18px rgba(255,0,0,1) !important;background-color:rgba(255,0,0,0.25) !important;border-radius:4px;transform:scale(1.15) !important;transform-origin:center center !important;z-index:10 !important;position:relative !important;}
+      .nz-overview-speed-5-dl{animation:nz-legacy-color-glow 1.5s infinite ease-in-out,nz-legacy-background-pulse 1.5s infinite ease-in-out,nz-legacy-text-shadow-pulse 1.2s infinite ease-in-out,nz-legacy-border-glow 1.2s infinite ease-in-out !important;text-shadow:0 0 18px rgba(0,0,255,1) !important;background-color:rgba(0,0,255,0.25) !important;border-radius:4px;transform:scale(1.15) !important;transform-origin:center center !important;z-index:10 !important;position:relative !important;color:rgba(0,0,255,1) !important;}
 
 @keyframes nz-legacy-shli-flash-soft {
         0%, 100% { opacity: 1; }
@@ -83,9 +83,18 @@
 .nz-network-speed > .nz-rate-value {
  display:inline-block; font-size:inherit; line-height:inherit; white-space:nowrap;
 }
-/* The descender in Mbps/Gbps puts the visible ink below the arrow's centre. */
-.nz-network-speed[data-rate-unit="bits"] > .nz-rate-value {
- position:relative; top:-.085em;
+/* Preserve the high-rate badge footprint and room for descenders. */
+.nz-network-speed:is(.nz-overview-speed-5, .nz-overview-speed-5-dl) {
+ padding:calc(.25em + 1px) 1px;
+}
+@supports (text-box: trim-both cap alphabetic) {
+ .nz-network-speed:is(.nz-overview-speed-5, .nz-overview-speed-5-dl) {
+  padding-block:calc(.15em + 1px);
+ }
+ .nz-network-speed:is(.nz-overview-speed-5, .nz-overview-speed-5-dl) > .nz-rate-value {
+  text-box: trim-both cap alphabetic;
+  padding-block-end: .16em;
+ }
 }
 .nz-overview-rate {
  gap:4px; margin-right:8px;

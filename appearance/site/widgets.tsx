@@ -13,19 +13,43 @@ import {greetingMessages, chooseGreeting} from "./greeting-clock";
 import "./rate.css";
 import { speedColor } from "./speed-color";
 import { speedEffect } from "./speed-effect";
+type TickListener = (now: number) => void;
+type Clock = { listeners: Set<TickListener>; timer: ReturnType<typeof setInterval> };
+const clocks = new Map<number, Clock>();
+
+function subscribeTick(period: number, listener: TickListener) {
+	let clock = clocks.get(period);
+	if (!clock) {
+		const listeners = new Set<TickListener>();
+		const timer = setInterval(() => {
+			const now = Date.now();
+			for (const notify of listeners) notify(now);
+		}, period);
+		clock = { listeners, timer };
+		clocks.set(period, clock);
+	}
+	const { listeners, timer } = clock;
+	listeners.add(listener);
+	return () => {
+		listeners.delete(listener);
+		if (listeners.size === 0) {
+			clearInterval(timer);
+			clocks.delete(period);
+		}
+	};
+}
+
 export function useTick(period = 1000) {
 	const [now, setNow] = useState(() => Date.now());
 	useEffect(() => {
-		if (period <= 0) return;
-		const id = setInterval(() => setNow(Date.now()), period);
-		return () => clearInterval(id);
+		if (period > 0) return subscribeTick(period, setNow);
 	}, [period]);
 	return now;
 }
 export function NativeDescription({ fallback }: { fallback: ReactNode }) {
 	const runtime = useFeature("runtime"),
 		brand = useFeature("branding"),
-		now = useTick();
+		now = useTick(runtime.enabled ? 1000 : 0);
 	if (runtime.enabled) {
 		const delta = Math.max(
 			0,

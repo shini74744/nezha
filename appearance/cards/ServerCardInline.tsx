@@ -1,7 +1,7 @@
 import { GlassShine, useGlassShine } from "./GlassShine";
 import { homeNetworkServer } from "@/lib/home-network";
 import {NativeSpeed,NativeTraffic} from "@appearance/site/widgets";
-import { memo, useCallback, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import ServerUsageBar from "@appearance/cards/ServerUsageBar";
@@ -14,6 +14,7 @@ import {
 import { saveMainPageScrollPosition } from "@/lib/navigation";
 import { cn, formatNezhaInfo, parsePublicNote } from "@/lib/utils";
 import type { NezhaServer } from "@/types/nezha-api";
+import { useBillingInfo } from "../../frontend/user/src/components/billingInfo";
 import ServerIdentity from "../../frontend/user/src/components/ServerIdentity";
 import PlanInfo from "../../frontend/user/src/components/PlanInfo";
 import { Card } from "../../frontend/user/src/components/ui/card";
@@ -30,6 +31,7 @@ function ServerCardInline({
 }) {
 	const { t } = useTranslation();
 	const glassShine = useGlassShine();
+	const networkServer = homeNetworkServer(serverInfo);
 	const {
 		name,
 		country_code,
@@ -44,7 +46,7 @@ function ServerCardInline({
 		net_in_transfer,
 		net_out_transfer,
 		public_note,
-	} = formatNezhaInfo(now, homeNetworkServer(serverInfo));
+	} = formatNezhaInfo(now, networkServer);
 
 	const cardClick = () => {
 		onOpen(serverInfo.id);
@@ -56,7 +58,8 @@ function ServerCardInline({
 			? window.CustomBackgroundImage
 			: undefined;
 
-	const parsedData = parsePublicNote(public_note);
+	const parsedData = useMemo(() => parsePublicNote(public_note), [public_note]);
+	const billing = useBillingInfo(parsedData);
 
 	return online ? (
 		<section>
@@ -70,7 +73,7 @@ function ServerCardInline({
 				onClick={cardClick}
 			>
 				<GlassShine />
-				<ServerIdentity online={online} name={name} country={country_code} parsedData={parsedData} inline />
+				<ServerIdentity billing={billing} online={online} name={name} country={country_code} parsedData={parsedData} inline />
 				<Separator orientation="vertical" className="h-8 mx-0 ml-2" />
 				<div className="flex flex-col gap-1">
 					<section className={cn("grid grid-cols-9 items-center gap-3 flex-1")}>
@@ -135,7 +138,7 @@ function ServerCardInline({
 								{t("serverCard.upload")}
 							</p>
 							<div className="flex items-center text-xs font-semibold">
-								<NativeSpeed bytes={homeNetworkServer(serverInfo).state.net_out_speed} direction="up" fallback={!Number.isFinite(up) ? "—" : up >= 1024
+								<NativeSpeed bytes={networkServer.state.net_out_speed} direction="up" fallback={!Number.isFinite(up) ? "—" : up >= 1024
 									? `${(up / 1024).toFixed(2)}G/s`
 									: up >= 1
 										? `${up.toFixed(2)}M/s`
@@ -147,7 +150,7 @@ function ServerCardInline({
 								{t("serverCard.download")}
 							</p>
 							<div className="flex items-center text-xs font-semibold">
-								<NativeSpeed bytes={homeNetworkServer(serverInfo).state.net_in_speed} direction="down" fallback={!Number.isFinite(down) ? "—" : down >= 1024
+								<NativeSpeed bytes={networkServer.state.net_in_speed} direction="down" fallback={!Number.isFinite(down) ? "—" : down >= 1024
 									? `${(down / 1024).toFixed(2)}G/s`
 									: down >= 1
 										? `${down.toFixed(2)}M/s`
@@ -187,7 +190,7 @@ function ServerCardInline({
 			onClick={cardClick}
 		>
 			<GlassShine />
-			<ServerIdentity online={online} name={name} country={country_code} parsedData={parsedData} inline />
+			<ServerIdentity billing={billing} online={online} name={name} country={country_code} parsedData={parsedData} inline />
 			<Separator orientation="vertical" className="h-8 ml-3 lg:ml-1 mr-3" />
 			{/* Legacy traffic enhancement applies to online cards only. */}
 			{parsedData?.planDataMod && <PlanInfo parsedData={parsedData} />}

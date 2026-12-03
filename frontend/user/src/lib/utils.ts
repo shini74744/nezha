@@ -111,31 +111,15 @@ export function getDaysBetweenDatesWithAutoRenewal({
 	const nowTime = Date.now();
 	const endTime = billingDayjs(endDate).valueOf();
 
-	if (autoRenewal !== "1") {
+	if (autoRenewal !== "1" || nowTime < endTime) {
+		const days = Math.round((endTime - nowTime) / 86400000);
+		const periodDays = autoRenewal === "1"
+			? 30 * months
+			: billingDayjs(endDate).diff(billingDayjs(startDate), "day");
 		return {
-			days: getDaysBetweenDates(endDate, new Date(nowTime).toISOString()),
-			cycleLabel: cycleLabel,
-			remainingPercentage:
-				getDaysBetweenDates(endDate, new Date(nowTime).toISOString()) /
-					billingDayjs(endDate).diff(billingDayjs(startDate), "day") >
-				1
-					? 1
-					: getDaysBetweenDates(endDate, new Date(nowTime).toISOString()) /
-						billingDayjs(endDate).diff(billingDayjs(startDate), "day"),
-		};
-	}
-
-	if (nowTime < endTime) {
-		return {
-			days: getDaysBetweenDates(endDate, new Date(nowTime).toISOString()),
-			cycleLabel: cycleLabel,
-			remainingPercentage:
-				getDaysBetweenDates(endDate, new Date(nowTime).toISOString()) /
-					(30 * months) >
-				1
-					? 1
-					: getDaysBetweenDates(endDate, new Date(nowTime).toISOString()) /
-						(30 * months),
+			days,
+			cycleLabel,
+			remainingPercentage: Math.min(1, days / periodDays),
 		};
 	}
 

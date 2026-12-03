@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ServerCard from "@appearance/cards/ServerCard";
 import ServerCardInline from "@appearance/cards/ServerCardInline";
+import * as badgeAlignment from "@/lib/badge-ink-alignment";
 import { createServer } from "@/test/fixtures";
 import { renderWithProviders } from "@/test/utils";
 
@@ -29,6 +30,27 @@ function LocationProbe() {
 	const location = useLocation();
 	return <p>{location.pathname}</p>;
 }
+
+
+it.each([ServerCard, ServerCardInline])("updates metrics without repainting unchanged plan labels", Card => {
+	const now = Date.parse("2025-01-01T00:00:20.000Z");
+	const server = createServer({ public_note: publicNote });
+	const refresh = vi.spyOn(badgeAlignment, "refreshBadgeText");
+	try {
+		const { rerender } = renderWithProviders(<Card now={now} serverInfo={server} />);
+		expect(refresh).toHaveBeenCalled();
+		refresh.mockClear();
+		const updated = { ...server, state: { ...server.state, cpu: 37 } };
+		rerender(<Card now={now + 1000} serverInfo={updated} />);
+		expect(screen.getByText("37.00%")).toBeInTheDocument();
+		expect(refresh).not.toHaveBeenCalled();
+		rerender(<Card now={now + 2000} serverInfo={{ ...updated, public_note: publicNote.replace("1Gbps", "3Gbps") }} />);
+		expect(screen.getByText("3Gbps")).toBeInTheDocument();
+		expect(refresh).toHaveBeenCalled();
+	} finally {
+		refresh.mockRestore();
+	}
+});
 
 describe("ServerCard", () => {
 	beforeEach(() => {

@@ -1,3 +1,4 @@
+import DetailSectionLoading from "@/components/loading/DetailSectionLoading";
 import "@appearance/site/overview-surfaces.css";
 import { ViewportChartTooltip } from "./ViewportChartTooltip";
 import {networkSeriesColor} from "@/lib/network-series-color";
@@ -70,7 +71,11 @@ function networkHistory(raw: NezhaMonitor[]) {
 		const names = new Map<string,number>();
         for(const item of raw) names.set(item.monitor_name,(names.get(item.monitor_name) || 0)+1);
         const monitors = raw.filter(item => item.created_at?.length && item.avg_delay?.length).map(item => (names.get(item.monitor_name) || 0)>1 ? {...item,monitor_name:item.monitor_name+" #"+item.monitor_id} : item);
-		cached = { monitors, transformedData: transformData(monitors), formattedData: formatData(monitors) };
+		// Both representations use the same loss samples for a monitor.
+		const samples = monitors.map(monitor => monitor.packet_loss ? monitor : {
+			...monitor, packet_loss: calculatePacketLoss(monitor.avg_delay),
+		});
+		cached = { monitors, transformedData: transformData(samples), formattedData: formatData(samples) };
 		historyCache.set(raw, cached);
 	}
 	return cached;
@@ -207,12 +212,14 @@ export function NetworkChart({
 		return { monitors, transformedData, formattedData, chartDataKey, initChartConfig };
 	}, [monitorData?.data, t]);
 
+	if (!monitorData && !isError) return <DetailSectionLoading />;
+
 	const unavailable = isError || monitorData?.success === false ? (<div role="alert" className="rounded-lg border p-4 text-sm text-muted-foreground">
 			{t("monitor.loadError")}
 			<button type="button" className="ml-2 underline" disabled={isFetching} onClick={() => refetch()}>
 				{t("statistics.retry")}
 			</button>
-		</div>) : !monitorData ? <div role="status" className="rounded-lg border p-4 text-sm text-muted-foreground">{t("serviceTracker.loading")}</div> : !monitors.length ? <div role="status" className="rounded-lg border p-4 text-sm text-muted-foreground">{t("monitor.noData")}</div> : null;
+		</div>) : !monitors.length ? <div role="status" className="rounded-lg border p-4 text-sm text-muted-foreground">{t("monitor.noData")}</div> : null;
 
 	return (
 		<NetworkChartClient
@@ -614,7 +621,8 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 				<TooltipProvider delayDuration={120}>
 					<div
 						ref={containerRef}
-                        data-network-period-selector
+						data-network-period-selector
+						data-detail-segments
 						className="relative flex items-center gap-1 rounded-full bg-muted dark:bg-muted/40 p-0.5 border border-border/60 dark:border-border"
 					>
 						{indicator && (
@@ -633,9 +641,13 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 						{TIME_RANGE_OPTIONS.map((option, index) => {
 							const isLocked = !isLogin && option.value !== "1d";
 							const optionItem = (
-								<div
+								<button
+									type="button"
 									ref={setItemRef(index)}
-                                    data-period-option
+									data-period-option
+									aria-pressed={period === option.value}
+									aria-disabled={isLocked}
+									tabIndex={isLocked ? -1 : 0}
 									onClick={() => {
 										if (!isLocked) {
 											if (period !== option.value) {
@@ -653,7 +665,7 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 									)}
 								>
 									<span className="relative z-20">{option.label}</span>
-								</div>
+								</button>
 							);
 
 							if (isLocked) {
@@ -709,7 +721,7 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 								{t("monitor.clearSelections", "Clear")} ({activeCharts.length})
 							</button>
 						)}
-						<ChartContainer ref={chartAnchor} deferMount
+						<ChartContainer ref={chartAnchor}
 							config={activeCharts.length === 1 ? {...chartConfig, avg_delay: {label: chartConfig.avg_delay?.label, color: getColorByIndex(activeCharts[0])}} : chartConfig}
 							className={cn(
 								"aspect-auto h-105 sm:h-62.5 w-full transition-opacity",
@@ -824,7 +836,7 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 									}
 								/>
 								{activeCharts.length !== 1 && (
-									<ChartLegend content={<ChartLegendContent className="nz-network-legend" />} />
+									<ChartLegend content={<ChartLegendContent className="nz-network-legend scrollbar-hidden" />} />
 								)}
 								{chartElements}
 							</ComposedChart>
@@ -909,5 +921,5 @@ export const formatData = (rawData: NezhaMonitor[]) => {
 		});
 	});
 
-	return Object.values(result).sort((a, b) => a.created_at - b.created_at);
+	return allTimeArray.map(time => result[time]);
 };

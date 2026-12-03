@@ -1,15 +1,10 @@
-import {PaperTool} from "@appearance/themes/paper/PaperTools";
-import { safeSessionStorage } from "@/lib/storage";
 import dayjs from "dayjs";
 import type { NezhaServer } from "@/types/nezha-api";
 import {NativeName} from "@appearance/site/widgets";
 import countries from "i18n-iso-countries";
 import enLocale from "i18n-iso-countries/langs/en.json";
-import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
-import { BackIcon } from "@/components/Icon";
-import { ServerDetailLoading } from "@/components/loading/ServerDetailLoading";
+import { ServerDetailFrame } from "@/components/loading/ServerDetailLoading";
 import ServerFlag from "@/components/ServerFlag";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,6 +25,8 @@ import {
 	TooltipTrigger,
 } from "./ui/tooltip";
 
+countries.registerLocale(enLocale);
+
 export default function ServerDetailOverview({
 	server_id,
 	recorded,
@@ -38,43 +35,20 @@ export default function ServerDetailOverview({
 	recorded?: { at?: number; metrics: Record<string, number>; elapsed: string; server?: NezhaServer };
 }) {
 	const { t } = useTranslation();
-	const navigate = useNavigate();
-
-	const [hasHistory, setHasHistory] = useState(false);
-
-	useEffect(() => {
-		const previousPath = safeSessionStorage.getItem("fromMainPage");
-		if (previousPath) {
-			setHasHistory(true);
-		}
-
-		// The list consumes this marker after restoring its scroll position.
-	}, []);
-
-	const { lastData, connected } = useWebSocketContext();
-
-	if (!connected && !lastData) {
-		return <ServerDetailLoading />;
-	}
-
-	const linkClick = () => {
-		if (hasHistory) {
-			navigate(-1);
-		} else {
-			navigate("/");
-		}
-	};
-
-	const nezhaWsData = lastData;
-
-	if (!nezhaWsData) {
-		return <ServerDetailLoading />;
-	}
+	const { lastData: nezhaWsData } = useWebSocketContext();
+	const customBackgroundImage =
+		(window.CustomBackgroundImage as string) !== ""
+			? window.CustomBackgroundImage
+			: undefined;
+	const frameClass = cn("server-detail-overview", {
+		"bg-card/70 p-4 rounded-[10px]": customBackgroundImage,
+	});
+	if (!nezhaWsData) return <ServerDetailFrame className={frameClass} />;
 
 	const server = recorded?.server ?? nezhaWsData.servers.find((s) => s.id === Number(server_id));
 
 	if (!server) {
-		return <ServerDetailLoading />;
+		return <ServerDetailFrame className={frameClass} />;
 	}
 
 	const info = formatNezhaInfo(nezhaWsData.now, server);
@@ -110,28 +84,12 @@ export default function ServerDetailOverview({
 		boot_time_string,
 	} = snapshot;
 
-	const customBackgroundImage =
-		(window.CustomBackgroundImage as string) !== ""
-			? window.CustomBackgroundImage
-			: undefined;
-
-	countries.registerLocale(enLocale);
-
 	return (
-		<div
-			data-offline-summary={recorded ? true : undefined}
-			className={cn("server-detail-overview", {
-				"bg-card/70 p-4 rounded-[10px]": customBackgroundImage,
-			})}
+		<ServerDetailFrame
+			recorded={!!recorded}
+			title={<NativeName online={online} detail>{name}</NativeName>}
+			className={frameClass}
 		>
-            {import.meta.env.VITE_THEME_VARIANT === "paper" && <PaperTool kind="bookmark" className="paper-record-bookmark"/>}
-			<div
-				onClick={linkClick}
-				className="flex flex-none cursor-pointer font-semibold leading-none items-center break-all tracking-tight gap-1 text-xl server-name"
-			>
-				<BackIcon />
-				<NativeName online={online} detail>{name}</NativeName>
-			</div>
 			<section className="flex flex-wrap gap-2 mt-3">
 				<Card className="rounded-[10px] bg-transparent border-none shadow-none ring-0">
 					<CardContent className="px-1.5 py-1">
@@ -403,6 +361,6 @@ export default function ServerDetailOverview({
 				</Card>
 				{recorded && <Card className="rounded-[10px] bg-transparent border-none shadow-none ring-0"><CardContent className="px-1.5 py-1"><section className="flex flex-col items-start gap-0.5"><p className="text-xs text-muted-foreground">距最后上报（离线时长）</p><p className="text-xs">{recorded.elapsed}</p></section></CardContent></Card>}
 			</section>
-		</div>
+		</ServerDetailFrame>
 	);
 }

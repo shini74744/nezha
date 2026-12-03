@@ -160,7 +160,7 @@ describe("NetworkChart", () => {
 
 		renderWithQuery(<NetworkChart server_id={7} show={false} />);
 
-		expect(screen.getByRole("status")).toHaveTextContent("serviceTracker.loading");
+		expect(screen.getByRole("status")).toHaveTextContent("serverDetail.loading");
 		expect(apiMocks.fetchMonitor).not.toHaveBeenCalled();
 	});
 

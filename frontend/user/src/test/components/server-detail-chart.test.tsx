@@ -236,12 +236,13 @@ describe("ServerDetailChart", () => {
 		detailChartMocks.fetchSetting.mockResolvedValue(settingResponse());
 	});
 
-	it("renders the loading grid without websocket data", () => {
+	it("shows a single status until websocket data arrives", () => {
 		detailChartMocks.connected = false;
 
 		const { container } = renderWithQuery(<ServerDetailChart server_id="7" />);
 
-		expect(container.querySelectorAll(".h-\\[182px\\]")).toHaveLength(6);
+		expect(screen.getByRole("status")).toHaveTextContent("serverDetail.loading");
+		expect(container.querySelector("dl")).toBeNull();
 	});
 
 	it("renders realtime resource, network, connection, and GPU charts", async () => {

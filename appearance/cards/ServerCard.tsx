@@ -2,7 +2,7 @@ import { GlassShine, useGlassShine } from "./GlassShine";
 import { homeNetworkServer } from "@/lib/home-network";
 import {NativeSpeed,NativeTraffic} from "@appearance/site/widgets";
 import {useFeature} from "@appearance/site/context";
-import { memo, useCallback, useLayoutEffect, useRef } from "react";
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import ServerUsageBar from "@appearance/cards/ServerUsageBar";
@@ -15,7 +15,7 @@ import {
 import { saveMainPageScrollPosition } from "@/lib/navigation";
 import { cn, formatNezhaInfo, parsePublicNote } from "@/lib/utils";
 import type { NezhaServer } from "@/types/nezha-api";
-import BillingInfo from "../../frontend/user/src/components/billingInfo";
+import { useBillingInfo } from "../../frontend/user/src/components/billingInfo";
 import ServerIdentity from "../../frontend/user/src/components/ServerIdentity";
 import ServerLinkTags from "../../frontend/user/src/components/ServerLinkTags";
 import PlanInfo from "../../frontend/user/src/components/PlanInfo";
@@ -33,6 +33,7 @@ function ServerCard({
 }) {
 	const { t } = useTranslation();
 	const glassShine = useGlassShine();
+	const networkServer = homeNetworkServer(serverInfo);
 const brand=useFeature("branding");
 	const {
 		name,
@@ -47,7 +48,7 @@ const brand=useFeature("branding");
 		net_out_transfer,
 		public_note,
 		platform,
-	} = formatNezhaInfo(now, homeNetworkServer(serverInfo));
+	} = formatNezhaInfo(now, networkServer);
 
 	const cardClick = () => {
 		onOpen(serverInfo.id);
@@ -65,7 +66,8 @@ const brand=useFeature("branding");
 	// @ts-expect-error FixedTopServerName is a global variable
 	const fixedTopServerName = window.FixedTopServerName as boolean;
 
-	const parsedData = parsePublicNote(public_note);
+	const parsedData = useMemo(() => parsePublicNote(public_note), [public_note]);
+	const billing = useBillingInfo(parsedData);
 
 	return online ? (
 		<Card data-server-card {...glassShine}
@@ -82,13 +84,13 @@ const brand=useFeature("branding");
 			onClick={cardClick}
 		>
 			<GlassShine />
-			<ServerIdentity online={online} name={name} country={country_code} parsedData={parsedData} fixed={fixedTopServerName} />
+			<ServerIdentity billing={billing} online={online} name={name} country={country_code} parsedData={parsedData} fixed={fixedTopServerName} />
 			<div data-mobile-billing
 				className={cn("flex flex-col items-center gap-1 -mt-2 lg:hidden", {
 					"lg:flex": fixedTopServerName,
 				})}
 			>
-				<div data-mobile-billing-row className="flex items-center gap-2">{parsedData?.billingDataMod && <BillingInfo parsedData={parsedData} />}</div>
+				<div data-mobile-billing-row className="flex items-center gap-2">{billing}</div>
 <ServerLinkTags tags={parsedData?.planDataMod?.linkTags}/>
 			</div>
 			<div className={cn("flex min-w-0 flex-col lg:items-start items-center gap-2", {"lg:flex-1": !fixedTopServerName})}>
@@ -152,7 +154,7 @@ const brand=useFeature("branding");
 							{t("serverCard.upload")}
 						</p>
 						<div className="flex items-center text-xs font-semibold">
-							<NativeSpeed bytes={homeNetworkServer(serverInfo).state.net_out_speed} direction="up" fallback={!Number.isFinite(up) ? "—" : up >= 1024
+							<NativeSpeed bytes={networkServer.state.net_out_speed} direction="up" fallback={!Number.isFinite(up) ? "—" : up >= 1024
 								? `${(up / 1024).toFixed(2)}G/s`
 								: up >= 1
 									? `${up.toFixed(2)}M/s`
@@ -164,7 +166,7 @@ const brand=useFeature("branding");
 							{t("serverCard.download")}
 						</p>
 						<div className="flex items-center text-xs font-semibold">
-							<NativeSpeed bytes={homeNetworkServer(serverInfo).state.net_in_speed} direction="down" fallback={!Number.isFinite(down) ? "—" : down >= 1024
+							<NativeSpeed bytes={networkServer.state.net_in_speed} direction="down" fallback={!Number.isFinite(down) ? "—" : down >= 1024
 								? `${(down / 1024).toFixed(2)}G/s`
 								: down >= 1
 									? `${down.toFixed(2)}M/s`
@@ -212,13 +214,13 @@ const brand=useFeature("branding");
 			onClick={cardClick}
 		>
 			<GlassShine />
-			<ServerIdentity online={online} name={name} country={country_code} parsedData={parsedData} fixed={fixedTopServerName} />
+			<ServerIdentity billing={billing} online={online} name={name} country={country_code} parsedData={parsedData} fixed={fixedTopServerName} />
 			<div data-mobile-billing
 				className={cn("flex flex-col items-center gap-1 lg:hidden", {
 					"lg:flex": fixedTopServerName,
 				})}
 			>
-				<div data-mobile-billing-row className="flex items-center gap-2">{parsedData?.billingDataMod && <BillingInfo parsedData={parsedData} />}</div>
+				<div data-mobile-billing-row className="flex items-center gap-2">{billing}</div>
 <ServerLinkTags tags={parsedData?.planDataMod?.linkTags}/>
 			</div>
 			{/* Legacy traffic enhancement applies to online cards only. */}

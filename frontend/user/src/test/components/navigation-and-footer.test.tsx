@@ -186,10 +186,11 @@ describe("Tab and group switches", () => {
 });
 
 describe("server detail loading states", () => {
-	it("renders chart skeleton cards", () => {
+	it("shows a single status while charts load", () => {
 		const { container } = render(<ServerDetailChartLoading />);
 
-		expect(container.querySelectorAll(".h-\\[182px\\]")).toHaveLength(6);
+		expect(screen.getByRole("status")).toHaveTextContent("serverDetail.loading");
+		expect(container.querySelector("dl")).toBeNull();
 	});
 
 	it("navigates home from the detail loading back affordance", async () => {

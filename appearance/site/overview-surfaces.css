@@ -7,14 +7,67 @@ html.dark:not([data-theme-variant="paper"]) {
  --nz-tool-bg:rgba(24,24,27,.52);--nz-tool-border:rgba(255,255,255,.18);--nz-tool-ink:#e2e8f0;
  --nz-ip-bg:rgba(24,24,27,.70);--nz-menu-bg:rgba(24,24,27,.84);--nz-tool-active:rgba(96,165,250,.24);--nz-tool-accent:#bfdbfe;
 }
-html:not([data-theme-variant="paper"]) :is([data-overview-view-control],[data-statistics-trigger],[data-sort-control]) {
- background:var(--nz-tool-bg);color:var(--nz-tool-ink);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
- box-shadow:inset 0 0 0 1px var(--nz-tool-border),0 3px 12px #0f172a12;border-color:transparent;
+html:not([data-theme-variant="paper"]) :is([data-overview-view-control],[data-statistics-trigger],[data-sort-control],[data-header-connection]),
+html[data-theme-variant="default"] .server-info :is([data-detail-segments], .chart-detail-open-label, [data-detail-interface-select]) {
+ background:var(--nz-tool-bg);
+ color:var(--nz-tool-ink);
+ border-color:transparent;
+ box-shadow:inset 0 0 0 1px var(--nz-tool-border), 0 3px 12px #0f172a12;
+}
+html:not([data-theme-variant="paper"]) :is([data-overview-view-control],[data-statistics-trigger],[data-sort-control],[data-header-connection]),
+html[data-theme-variant="default"] .server-info [data-detail-segments] {
+ -webkit-backdrop-filter:blur(12px);
+ backdrop-filter:blur(12px);
+}
+
+/* Keep the existing measured sliding indicator and hit areas. */
+html[data-theme-variant="default"] .server-info [data-detail-segments] {
+ isolation:isolate;
+}
+html[data-theme-variant="default"] .server-info [data-detail-segments] > .active-indicator-fade-in {
+ pointer-events:none;
+ background:var(--nz-tool-active);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--nz-tool-accent) 32%, transparent);
+}
+html[data-theme-variant="default"] .server-info [data-detail-segments] button {
+ color:var(--nz-tool-ink);
+}
+html[data-theme-variant="default"] .server-info [data-detail-segments] button[aria-pressed="true"] {
+ color:var(--nz-tool-accent);
+}
+html[data-theme-variant="default"] .server-info :is([data-detail-interface-select][aria-expanded="true"], .chart-detail-open[aria-expanded="true"] .chart-detail-open-label) {
+ background:var(--nz-tool-active);
+ color:var(--nz-tool-accent);
+}
+html[data-theme-variant="default"] .server-info #Peak[data-state="checked"] {
+ background:var(--nz-tool-accent);
+}
+html[data-theme-variant="default"] .server-info #Peak[data-state="unchecked"] {
+ background:color-mix(in srgb, var(--nz-tool-ink) 32%, var(--nz-tool-bg));
+}
+html[data-theme-variant="default"] .server-info :is([data-detail-segments] button, [data-detail-interface-select], .chart-detail-open, #Peak):focus-visible {
+ outline:2px solid var(--nz-tool-accent);
+ outline-offset:-2px;
+}
+@media (hover:hover) {
+ html[data-theme-variant="default"] .server-info [data-detail-segments] button:not([aria-disabled="true"]):hover {
+  color:var(--nz-tool-accent);
+ }
+ html[data-theme-variant="default"] .server-info :is(.chart-detail-open:not(:disabled):hover .chart-detail-open-label, [data-detail-interface-select]:hover) {
+  background:var(--nz-tool-active);
+  color:var(--nz-tool-accent);
+ }
+}
+@media (prefers-reduced-motion:reduce) {
+ html[data-theme-variant="default"] .server-info [data-detail-segments] > .active-indicator-fade-in {
+  animation:none;
+  transition:none !important;
+ }
 }
 html:not([data-theme-variant="paper"]) :is([data-overview-view-control],[data-statistics-trigger]):is([aria-pressed="true"],[aria-expanded="true"]) {
  background:var(--nz-tool-active);color:var(--nz-tool-accent);box-shadow:inset 0 0 0 1px currentColor,0 3px 12px #0f172a12;
 }
-html:not([data-theme-variant="paper"]) :is([data-overview-view-control],[data-statistics-trigger]):hover {background:var(--nz-tool-active)}
+html:not([data-theme-variant="paper"]) :is([data-overview-view-control],[data-statistics-trigger],[data-header-connection]):hover {background:var(--nz-tool-active)}
 html:not([data-theme-variant="paper"]) :is(.server-sort-menu,.statistics-menu) {
  background:var(--nz-menu-bg);color:var(--nz-tool-ink);border-color:var(--nz-tool-border);
  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 10px 30px #0f172a24,inset 0 1px 0 #ffffff30;
@@ -48,5 +101,5 @@ html.dark:not([data-theme-variant="paper"]) [data-server-card] [data-network-dir
  background:rgba(251,146,60,.14);border-color:rgba(253,186,116,.34);color:#fed7aa;box-shadow:inset 0 1px 0 #ffffff0d;
 }
 
-.nz-network-legend {max-height:124px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-inline:4px}
+.nz-network-legend {max-height:124px;overflow-y:auto;overscroll-behavior:contain;padding-inline:4px}
 .nz-network-legend:focus-visible {outline:2px solid #60a5fa;outline-offset:2px}

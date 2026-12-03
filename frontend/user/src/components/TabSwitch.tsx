@@ -25,6 +25,7 @@ export default function TabSwitch({
 	return (
 		<div className="z-50 flex max-w-full flex-col items-start overflow-x-auto overscroll-x-contain rounded-[50px] server-info-tab">
 			<div
+				data-detail-segments
 				ref={containerRef}
 				className={cn(
 					"relative flex shrink-0 items-center gap-1 rounded-[50px] bg-stone-100 p-[3px] dark:bg-stone-800",

@@ -7,3 +7,12 @@ export const { load: loadBGPTopology, View: PreloadedBGPTopology } = preloadable
 export const { load: loadServerDetailChart, View: PreloadedServerDetailChart } = preloadableView(() => import("@/components/ServerDetailChart"));
 export const { load: loadServerNetworkSection, View: PreloadedServerNetworkSection } = preloadableView(() => import("@/components/ServerNetworkSection"));
 export const { load: loadNetworkChart, View: PreloadedNetworkChart } = preloadableView(async () => ({ default: (await import("@/components/NetworkChart")).NetworkChart }));
+
+// Warm code only on an intentional interaction with the server list. An import is shared across nodes.
+let chartWarmup: Promise<unknown> | undefined;
+export function warmDetailCharts() {
+	if (!chartWarmup) {
+		chartWarmup = Promise.all([loadServerDetailChart(), loadServerNetworkSection(), loadNetworkChart()])
+			.catch(() => { chartWarmup = undefined; });
+	}
+}

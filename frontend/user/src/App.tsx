@@ -161,7 +161,8 @@ const MainApp: React.FC = () => {
 // Main App wrapper with router
 const App: React.FC = () => {
 	return (
-		<Router basename={import.meta.env.BASE_URL}>
+		// Commit route changes promptly even while the retained list receives live reports.
+		<Router basename={import.meta.env.BASE_URL} useTransitions={false}>
 			<ErrorBoundary><Suspense fallback={null}>{import.meta.env.VITE_THEME_VARIANT === "doraemon" ? <DoraemonApp /> : <RouteChecker />}</Suspense></ErrorBoundary>
 		</Router>
 	);

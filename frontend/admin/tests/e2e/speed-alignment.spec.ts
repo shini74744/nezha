@@ -82,6 +82,7 @@ for (const width of [320, 390, 1366, 1920]) {
                 { name: "mbps", enabled: true, up: 705 / 8, down: 712 / 8, expected: "705Mbps" },
                 // The reported case: scaled, bordered Gbps upload versus an unscaled idle download.
                 { name: "gbps", enabled: true, up: 1.04 * 128, down: 0, expected: "1.04Gbps" },
+                { name: "duplex", enabled: true, up: 2.02 * 128, down: 1.97 * 128, expected: "2.02Gbps" },
                 {
                     name: "plain",
                     enabled: false,
@@ -100,6 +101,10 @@ for (const width of [320, 390, 1366, 1920]) {
                 await expect(page.locator("html")).toHaveClass(new RegExp(theme))
                 if (scenario.name === "gbps")
                     await expect(rates.first()).toHaveClass(/nz-overview-speed-5/)
+                if (scenario.name === "duplex") {
+                    await expect(rates.last()).toHaveText("1.97Gbps")
+                    await expect(rates.last()).toHaveClass(/nz-overview-speed-5-dl/)
+                }
                 if (fontFile) {
                     await page.evaluate(async () => {
                         const face = new FontFace("QA Speed Font", "url(/qa-speed-font.ttf)", {
@@ -133,7 +138,27 @@ for (const width of [320, 390, 1366, 1920]) {
                             const icon = svg.getBoundingClientRect(),
                                 text = value.getBoundingClientRect()
                             const center = (r: DOMRect) => r.top + r.height / 2
+                            const style = getComputedStyle(el)
+                            let inkClearance: number | undefined
+                            if (parseFloat(style.borderTopWidth) > 0) {
+                                // Locate the text baseline and measure the actual number and unit in this font.
+                                const textStyle = getComputedStyle(value)
+                                const context = document.createElement("canvas").getContext("2d")!
+                                context.font = [textStyle.fontStyle, textStyle.fontWeight, textStyle.fontSize, textStyle.fontFamily].join(" ")
+                                const ink = context.measureText(value.textContent ?? "")
+                                const marker = document.createElement("span")
+                                marker.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline"
+                                value.append(marker)
+                                const baseline = marker.getBoundingClientRect().top
+                                marker.remove()
+                                const scale = icon.height / parseFloat(getComputedStyle(svg).height)
+                                inkClearance = Math.min(
+                                    baseline - ink.actualBoundingBoxAscent * scale - badge.top - parseFloat(style.borderTopWidth) * scale,
+                                    badge.bottom - parseFloat(style.borderBottomWidth) * scale - baseline - ink.actualBoundingBoxDescent * scale,
+                                )
+                            }
                             return {
+                                inkClearance,
                                 iconToBadge: Math.abs(center(icon) - center(badge)),
                                 iconToValue: Math.abs(center(icon) - center(text)),
                                 // Check equal top/bottom space even when transform:scale(1.15) is active.
@@ -150,6 +175,8 @@ for (const width of [320, 390, 1366, 1920]) {
                             0.1,
                         )
                         expect(geometry.svgHeight).toBe(geometry.lineHeight)
+                        if (geometry.inkClearance !== undefined)
+                            expect(geometry.inkClearance, font + " ink inside border").toBeGreaterThanOrEqual(0)
                     }
                     if (width >= 640) {
                         const [up, down] = await rates.all(),

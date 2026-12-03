@@ -93,6 +93,24 @@ describe("ServerDetailOverview", () => {
 		expect(screen.getAllByAltText("BackIcon").length).toBeGreaterThan(0);
 	});
 
+	it("retains the same back link when the first live frame replaces the loading shell", async () => {
+		const user = userEvent.setup();
+		const content = () => <MemoryRouter initialEntries={["/server/7"]}>
+			<ServerDetailOverview server_id="7" /><LocationProbe />
+		</MemoryRouter>;
+		const { rerender } = render(content());
+		const arrow = screen.getAllByAltText("BackIcon")[0];
+		const link = arrow.closest("a");
+		expect(link).toHaveAttribute("href", "/");
+		await user.pointer({ target: arrow, keys: "[MouseLeft>]" });
+		seedWebSocketData({ server: createServer({ id: 7 }) });
+		rerender(content());
+		expect(screen.getAllByAltText("BackIcon")[0]).toBe(arrow);
+		expect(arrow.closest("a")).toBe(link);
+		await user.pointer({ target: arrow, keys: "[/MouseLeft]" });
+		expect(screen.getByText("/")).toBeInTheDocument();
+	});
+
 	it("renders server identity, hardware, traffic, and temperature details", async () => {
 		const user = userEvent.setup();
 		sessionStorage.setItem("fromMainPage", "true");

@@ -9,12 +9,28 @@ import {
 
 import RemainPercentBar from "../../../../appearance/cards/RemainPercentBar";
 
-export default function BillingInfo({
-	parsedData,
-}: {
-	parsedData: PublicNoteData;
-}) {
+let remainingAmountFormat: { language: string; formatter: Intl.NumberFormat } | undefined;
+
+function formatRemainingAmount(value: number, language: string) {
+	if (!remainingAmountFormat || remainingAmountFormat.language !== language) {
+		remainingAmountFormat = {
+			language,
+			formatter: new Intl.NumberFormat(language, {
+				minimumFractionDigits: 2,
+				maximumFractionDigits: 2,
+			}),
+		};
+	}
+	return remainingAmountFormat.formatter.format(value);
+}
+
+export default function BillingInfo({ parsedData }: { parsedData: PublicNoteData }) {
+	return useBillingInfo(parsedData);
+}
+
+export function useBillingInfo(parsedData: PublicNoteData | null) {
 	const { t, i18n } = useTranslation();
+	const language = i18n.resolvedLanguage || i18n.language;
 	if (!parsedData?.billingDataMod) {
 		return null;
 	}
@@ -22,19 +38,20 @@ export default function BillingInfo({
 	const showPrice = parsedData.billingDataMod.showPrice !== "0";
 	const showExpiry = parsedData.billingDataMod.showExpiry !== "0";
 	let expiryError = false;
-	const remainingValue = estimateRemainingValue(parsedData.billingDataMod);
-	const valueText = remainingValue
-		? remainingValue.value.toLocaleString(
-				i18n.resolvedLanguage || i18n.language,
-				{ minimumFractionDigits: 2, maximumFractionDigits: 2 },
-			) + (remainingValue.unit ? " " + remainingValue.unit : "")
-		: "";
-	// Keep the card layout unchanged: the estimate belongs only to the existing price hover title.
-	const priceTitle =
-		`${t("billingInfo.price")}: ${parsedData.billingDataMod.amount}/${formatBillingCycle(parsedData.billingDataMod.cycle, i18n.resolvedLanguage || i18n.language)}` +
-		(remainingValue
-			? `\n${t("billingInfo.remainingValue", { defaultValue: "Estimated remaining value" })}: ≈${valueText}`
-			: "");
+	const { cycle } = parsedData.billingDataMod;
+	const amount = String(parsedData.billingDataMod.amount ?? "").trim();
+	const paid = showPrice && !!amount && amount !== "0" && amount !== "-1";
+	const cycleText = paid ? formatBillingCycle(cycle, language) : "";
+	let priceTitle = "";
+	let valueTitle: string | undefined;
+	if (paid) {
+		priceTitle = `${t("billingInfo.price")}: ${amount}/${cycleText}`;
+		const remaining = estimateRemainingValue(parsedData.billingDataMod);
+		if (remaining) {
+			const valueText = formatRemainingAmount(remaining.value, language) + (remaining.unit ? " " + remaining.unit : "");
+			valueTitle = `${priceTitle}\n${t("billingInfo.remainingValue", { defaultValue: "Estimated remaining value" })}: ≈${valueText}`;
+		}
+	}
 
 	let isNeverExpire = false;
 	let daysLeftObject = {
@@ -60,25 +77,20 @@ export default function BillingInfo({
 		}
 	}
 
-	return (
+	const lines = (
 		<>
 			{showPrice &&
-				(parsedData.billingDataMod.amount &&
-				parsedData.billingDataMod.amount !== "0" &&
-				parsedData.billingDataMod.amount !== "-1" ? (
+				(paid ? (
 					<p
 						data-billing-price
-						title={priceTitle}
+						title={valueTitle ? undefined : priceTitle}
 						className={cn("text-[10px] text-muted-foreground ")}
 					>
 						<span data-billing-price-label>{t("billingInfo.price")}: </span>
-						{parsedData.billingDataMod.amount}/
-						{formatBillingCycle(
-							parsedData.billingDataMod.cycle,
-							i18n.resolvedLanguage || i18n.language,
-						)}
+						{amount}/
+						{cycleText}
 					</p>
-				) : parsedData.billingDataMod.amount === "0" ? (
+				) : amount === "0" ? (
 					<p
 						data-billing-price
 						title={t("billingInfo.free")}
@@ -86,7 +98,7 @@ export default function BillingInfo({
 					>
 						{t("billingInfo.free")}
 					</p>
-				) : parsedData.billingDataMod.amount === "-1" ? (
+				) : amount === "-1" ? (
 					<p
 						data-billing-price
 						title={t("billingInfo.usage-baseed")}
@@ -128,4 +140,10 @@ export default function BillingInfo({
 				))}
 		</>
 	);
+
+	return valueTitle ? (
+		<div data-billing-value title={valueTitle} className="contents">
+			{lines}
+		</div>
+	) : lines;
 }

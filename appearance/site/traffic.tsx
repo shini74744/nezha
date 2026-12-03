@@ -61,7 +61,7 @@ export const TrafficRow = memo(function TrafficRow({serverId,stat,interval}:{ser
   </div>
  </div>;
 });
-export function NativeTraffic({serverId,scopeKey=""}:{serverId:number;scopeKey?:string}) {
+export const NativeTraffic = memo(function NativeTraffic({serverId,scopeKey=""}:{serverId:number;scopeKey?:string}) {
  const f=useFeature("traffic");
  const {data,refetch}=useQuery({
   queryKey:["plan-traffic"],enabled:f.enabled,
@@ -81,4 +81,4 @@ export function NativeTraffic({serverId,scopeKey=""}:{serverId:number;scopeKey?:
  if(stat?.error)return <div className="text-xs opacity-70" title={stat.error}>{stat.error.startsWith("所选网卡") ? stat.error : "套餐流量设置需检查"}</div>;
  if(!stat||stat.max<0||!Number.isFinite(stat.max)||!Number.isFinite(stat.used))return null;
  return <TrafficRow key={serverId+":"+stat.from} serverId={serverId} stat={stat} interval={f.toggleInterval}/>;
-}
+});

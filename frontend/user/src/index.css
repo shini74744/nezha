@@ -470,18 +470,30 @@
  .detail-pane-enter { animation: none; }
 }
 
-/* Before the first server snapshot, the loading area fills the space above the mobile footer. */
-@media (max-width: 640px), (pointer: coarse) and (max-height: 640px) {
-	[data-home-layout]:has(> main > [data-home-pending]) {
-		min-height: 100dvh;
-	}
+/* The first snapshot replaces the flexible loading area with the normal server list. */
+[data-home-layout]:has(> main > [data-home-pending]) {
+	min-height: 100dvh;
+}
 
-	[data-home-layout] > main:has(> [data-home-pending]) {
-		min-height: 0;
-	}
+[data-home-layout] > main:has(> [data-home-pending]) {
+	min-height: 0;
+}
 
-	[data-home-layout] > main > [data-home-pending] {
-		flex: 1 0 auto;
-		min-height: min-content;
-	}
+[data-home-layout] > main > [data-home-pending] {
+	flex: 1 0 auto;
+	min-height: min-content;
+}
+
+[data-home-layout] > main:has(> [data-home-pending]):has(> [data-desktop-footer]) {
+	padding-bottom: env(safe-area-inset-bottom, 0px);
+	--nz-footer-reserved-height: 0px;
+}
+
+[data-home-layout] > main:has(> [data-home-pending]) > [data-desktop-footer] {
+	flex: none;
+	min-height: 0;
+}
+
+[data-home-layout] > main:has(> [data-home-pending]) > [data-footer-network-slot] > footer {
+	min-height: 0;
 }

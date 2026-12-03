@@ -23,6 +23,7 @@ import GroupSwitch from "@/components/GroupSwitch";
 import { Loader } from "@/components/loading/Loader";
 import ServerCard from "@appearance/cards/ServerCard";
 import ServerCardInline from "@appearance/cards/ServerCardInline";
+import { warmDetailCharts } from "@/lib/detail-modules";
 import ServerOverview from "@/components/ServerOverview";
 import ResourceOverview, { type ResourceTotals } from "@/components/ResourceOverview";
 import { ServiceTracker } from "@/components/ServiceTracker";
@@ -664,7 +665,7 @@ export default function Servers({
 				<ServerEmptyState />
 			) : filteredServers.length > 0 ? (
 				inline === "1" ? (
-					<section className="flex flex-col gap-2 overflow-x-scroll p-px scrollbar-hidden mt-6 server-inline-list">
+					<section onPointerDownCapture={warmDetailCharts} onFocusCapture={warmDetailCharts} className="flex flex-col gap-2 overflow-x-scroll p-px scrollbar-hidden mt-6 server-inline-list">
 						{filteredServers.map((serverInfo) => (
 							<InlineCardView
 								key={serverInfo.id}
@@ -674,7 +675,7 @@ export default function Servers({
 						))}
 					</section>
 				) : (
-					<section className="grid grid-cols-1 gap-2 md:grid-cols-2 mt-6 server-card-list">
+					<section onPointerDownCapture={warmDetailCharts} onFocusCapture={warmDetailCharts} className="grid grid-cols-1 gap-2 md:grid-cols-2 mt-6 server-card-list">
 						{filteredServers.map((serverInfo) => (
 							<CardView
 								key={serverInfo.id}

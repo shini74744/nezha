@@ -157,6 +157,7 @@ describe("ServerDetail", () => {
 		</Routes></MemoryRouter>);
 		expect(screen.getByTestId("detail-overview")).toBeInTheDocument();
 		expect(screen.queryByTestId("detail-chart")).not.toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent("serverDetail.loading");
 		expect(screen.queryByRole("button", {name:"Detail"})).not.toBeInTheDocument();
 		expect(screen.queryByTestId("network-chart")).not.toBeInTheDocument();
 	});

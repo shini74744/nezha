@@ -12,7 +12,8 @@ const Footer: React.FC = () => {
 const nativeFooter=useFeature('footer');
 const footerIP=useFeature('footerIP');
 const layout=useAppearanceLayout(), sponsorFeature=useFeature("sponsor");
-const networkEnabled=footerIP.enabled && !isTouchDevice() && isBuiltInFooterURL(footerIP.url);
+const desktop = !isTouchDevice();
+const networkEnabled=footerIP.enabled && desktop && isBuiltInFooterURL(footerIP.url);
 const networkSlot=nativeFooter.enabled && networkEnabled;
 	const { t } = useTranslation();
 	const isMac = /macintosh|mac os x/i.test(navigator.userAgent);
@@ -25,7 +26,7 @@ const networkSlot=nativeFooter.enabled && networkEnabled;
 		retry: false,
 	});
 
-	return <div ref={layout.footer} style={{"--nz-footer-card-height": networkSlot ? "95px" : `${footerIP.height}px`, minHeight:networkSlot ? undefined : networkEnabled ? footerIP.height : undefined} as React.CSSProperties} data-footer-network-slot={networkSlot ? "" : undefined} data-footer-region className={"nz-footer-region"+(sponsorFeature.enabled&&sponsorFeature.mobile?" nz-footer-with-sponsor":"")}>
+	return <div ref={layout.footer} style={{"--nz-footer-card-height": networkSlot ? "95px" : `${footerIP.height}px`, minHeight: !networkSlot && networkEnabled ? "var(--nz-footer-reserved-height, var(--nz-footer-card-height))" : undefined} as React.CSSProperties} data-desktop-footer={desktop ? "" : undefined} data-footer-network-slot={networkSlot ? "" : undefined} data-footer-region className={"nz-footer-region"+(sponsorFeature.enabled&&sponsorFeature.mobile?" nz-footer-with-sponsor":"")}>
 		{nativeFooter.enabled ? <NativeFooter/> : (
 		<footer className="mx-auto w-full max-w-5xl px-4 lg:px-0 pb-4 server-footer">
 			<section className="flex flex-col">
