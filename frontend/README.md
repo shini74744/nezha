@@ -10,17 +10,19 @@ private deployment fixtures and local TLS certificates are intentionally exclude
 - Full custom binary: see the root README and `script/build-custom.sh`.
 - User dev server uses HTTP unless both local `.cert/key.pem` and `.cert/cert.pem` exist.
 
-## Dashboard overview (v0.0.41)
+## Dashboard overview (v0.0.42)
 
 The four base cards and the enabled resource cards appear as soon as their data is available. Connection counts, CPU load filters, Swap and disk I/O views continue to update in place. Administrators choose which resource cards appear and in what order. Visitors can sort by TCP or UDP connection count and cycle through disk usage, read rate and write rate.
 
 The default dashboard uses a single connection message on first load. Detail charts show a loading message while preparing. The scrollable network legend supports a mouse wheel and touch. Hover over the price, remaining days, or expiry bar to view the estimated remaining value when available.
 
+Sorting updates the retained server list immediately. Returning from a detail view restores the list position. Detail charts use the newest received samples when revisited. The admin provider picker supports scrolling on short screens.
+
 ## Browser regressions
 From `frontend/admin`, install Chromium with `npx playwright install chromium`.
 Portable mocked UI checks:
 ```sh
-npx playwright test tests/e2e/layout-time.spec.ts tests/e2e/theme-settings.spec.ts tests/e2e/dashboard-appearance.spec.ts tests/e2e/appearance-settings.spec.ts --workers=1
+npx playwright test tests/e2e/layout-time.spec.ts tests/e2e/theme-settings.spec.ts tests/e2e/dashboard-appearance.spec.ts tests/e2e/appearance-settings.spec.ts tests/e2e/provider-logo-scroll.spec.ts --workers=1
 ```
 Screenshots go to ignored `test-results/`; fixture configuration is generated from
 the public manifests, not a live installation's settings.

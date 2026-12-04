@@ -1,3 +1,4 @@
+import DetailSectionLoading from "./loading/DetailSectionLoading";
 import { averageConnectivityDelay, validSampleDelay } from "@/lib/connectivity-latency";
 import { useBrowserConnectivity } from "@/hooks/use-browser-connectivity";
 import { BROWSER_PROBE_ROUNDS } from "@/lib/browser-connectivity";
@@ -116,6 +117,7 @@ function ServerConnectivity({ serverId, countryCode, localOnly = false }: { serv
 				? t("connectivity.offline")
 				: t("connectivity.startFailed");
 
+	if (query.isPending) return <DetailSectionLoading />;
 	return (
 		<section
 			data-server-connectivity
@@ -161,11 +163,6 @@ function ServerConnectivity({ serverId, countryCode, localOnly = false }: { serv
 				</div>
 			)}
 			{forcedLocal && <p className="text-xs leading-5 text-muted-foreground" data-connectivity-local-only>服务器端检测已关闭。本地延迟由当前浏览器测量，点击“本地延迟”或单个卡片开始，不会使用该服务器发起请求。</p>}
-			{!data?.can_run && query.isPending && (
-				<p role="status" className="text-sm text-muted-foreground">
-					{t("connectivity.loading")}
-				</p>
-			)}
 			{(!data?.can_run || localMode) && query.isError && (
 				<p role="alert" className="text-sm">
 					{t("connectivity.readFailed")}{" "}
@@ -248,11 +245,7 @@ function ServerConnectivity({ serverId, countryCode, localOnly = false }: { serv
 								</Button>
 							)}
 							<div data-connectivity-summary className={cn("col-span-2 min-w-0 sm:row-start-2", showingBatchProgress ? "row-start-3" : "row-start-2")}>
-								{query.isPending ? (
-									<p role="status" className="text-sm text-muted-foreground">
-										{t("connectivity.loading")}
-									</p>
-								) : query.isError ? (
+								{query.isError ? (
 									<p role="alert" className="text-sm">
 										{t("connectivity.readFailed")}{" "}
 										<button

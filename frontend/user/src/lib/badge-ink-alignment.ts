@@ -204,27 +204,28 @@ function paintElement(element: HTMLElement) {
 }
 function flush() {
 	frame = 0;
-	const targets = Array.from(pending);
-	pending.clear();
-	// Measure all labels before mutating layout; avoid one forced reflow per badge.
-	const actions = targets.map((element) => {
+	// Badges have selectable DOM text (or their previous canvas) while queued.
+	// Share a frame with navigation and scrolling, even at high display density.
+	const deadline = performance.now() + 4;
+	const writes: Array<[HTMLElement, (() => void) | undefined]> = [];
+	for (const element of pending) {
+		pending.delete(element);
+		let paint: (() => void) | undefined;
 		try {
-			return paintElement(element);
+			paint = paintElement(element);
 		} catch {
-			return undefined;
+			// Leave native text visible if canvas or font measurement is unavailable.
 		}
-	});
-	for (let i = 0; i < targets.length; i++) {
-		try {
-			if (actions[i]) {
-				actions[i]!();
-				continue;
-			}
-		} catch {
-			/* Native-text fallback below. */
-		}
-		delete targets[i].dataset.badgePainted;
+		writes.push([element, paint]);
+		if (performance.now() >= deadline) break;
 	}
+	for (const [element, paint] of writes) {
+		if (paint) {
+			try { paint(); continue; } catch { /* Native text fallback. */ }
+		}
+		delete element.dataset.badgePainted;
+	}
+	if (pending.size && !frame) frame = requestAnimationFrame(flush);
 }
 function schedule(element?: HTMLElement) {
 	const targets = visibilityObserver ? visible : elements;
@@ -288,7 +289,7 @@ function connect() {
 	window.addEventListener("scroll", onScroll, { passive: true, capture: true });
 	document.fonts?.addEventListener("loadingdone", refresh);
 	document.fonts?.addEventListener("loadingerror", refresh);
-	void document.fonts?.ready.then(refresh);
+	if (document.fonts?.status === "loading") void document.fonts.ready.then(refresh);
 }
 export function observeBadgeText(element: HTMLElement): () => void {
 	if (!elements.size) connect();

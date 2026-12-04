@@ -202,7 +202,7 @@ export default function HardwareMetricCard({
 						) : null}
 					</div>
 				</div>
-				<ChartContainer
+				<ChartContainer deferMount
 					config={{ value: { label: title } }}
 					className="mt-auto aspect-auto h-[130px] w-full shrink-0"
 				>

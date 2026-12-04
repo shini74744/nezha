@@ -1,3 +1,8 @@
+import { useHomeCardLive, useHomeListActive } from "@/context/home-list-active";
+import { alignVisibleProviderLogos } from "@/components/ProviderLogo";
+import { useServerGridSizing } from "@/hooks/use-server-grid-sizing";
+import "@/components/server-grid-sizing.css";
+import { HomeTrafficProvider } from "@appearance/site/traffic";
 import "@appearance/site/overview-surfaces.css";
 import {PaperControlGlyph} from "@appearance/themes/paper/PaperControlGlyph";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,7 +16,7 @@ import {
 	ViewColumnsIcon,
 } from "@heroicons/react/20/solid";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ComponentType, type ComponentProps, type ReactNode } from "react";
+import { Activity, memo, useRef, useCallback, useEffect, useLayoutEffect, useMemo, useState, type ComponentType, type ComponentProps, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import GlobalMap from "@/components/GlobalMap";
 import {NativeDesktopSponsor} from "@appearance/site/native-sponsor";
@@ -118,6 +123,45 @@ export type ServerPresentation = {
  Loading: ComponentType;
  storagePrefix: string;
 };
+type RowProps = { active: boolean; now: number; servers: NezhaServer[]; Card: ServerPresentation["Card"] };
+type LiveRows = Pick<RowProps, "now" | "servers">;
+
+function sameCardInventory(previous: LiveRows, next: LiveRows) {
+	if (previous.servers.length !== next.servers.length) return false;
+	return next.servers.every((server, i) => {
+		const old = previous.servers[i];
+		return old.id === server.id && old.name === server.name && old.public_note === server.public_note
+			&& old.country_code === server.country_code && old.hide_for_display === server.hide_for_display
+			&& old.home_network?.scope_key === server.home_network?.scope_key
+			&& isServerOnline(previous.now, old) === isServerOnline(next.now, server);
+	});
+}
+
+const ServerRows = memo(function ServerRows({now, servers, Card}: RowProps) {
+	const live = useHomeCardLive();
+	const last = useRef<LiveRows>({now, servers});
+	const next = {now, servers};
+	// Show the existing rows on the first frame back. Removals, filters, changes
+	// of identity or display settings must take effect on that frame as well.
+	const frame = !live && sameCardInventory(last.current, next) ? last.current : next;
+	useLayoutEffect(() => { last.current = frame; }, [frame.now, frame.servers]);
+	return <>{frame.servers.map(server => <Card key={server.id} now={frame.now} serverInfo={server} />)}</>;
+}, (previous, next) => {
+	if (next.active) return previous.active && previous.now === next.now && previous.servers === next.servers && previous.Card === next.Card;
+	return previous.Card === next.Card && sameCardInventory(previous, next);
+});
+// Only offscreen cards need an intrinsic size hint during reordering. Changing
+// paint containment on a visible glass card can rerasterize its text twice.
+function markDistantSortCards(grid: HTMLElement) {
+	if (!grid.hasAttribute("data-size-cards")) return;
+	const margin = window.innerHeight;
+	const cards = Array.from(grid.children).filter((child): child is HTMLElement => child instanceof HTMLElement && child.hasAttribute("data-server-card"));
+	const distant = cards.map(card => {
+		const bounds = card.getBoundingClientRect();
+		return bounds.bottom < -margin || bounds.top > window.innerHeight + margin;
+	});
+	cards.forEach((card, i) => card.toggleAttribute("data-sort-distant", distant[i]));
+}
 export default function Servers({
  backendError, presentation, afterContent,
 }: {
@@ -125,6 +169,7 @@ export default function Servers({
  presentation?: ServerPresentation;
  afterContent?: ReactNode;
 }) {
+ const homeActive = useHomeListActive();
  const sponsorFeature=useFeature("sponsor");
  const Overview=presentation?.Overview ?? ServerOverview;
  const CardView=presentation?.Card ?? ServerCard;
@@ -134,14 +179,14 @@ export default function Servers({
 	const { t } = useTranslation();
 	const { sortType, sortOrder, setSortOrder } = useSort();
 	const { data: groupData, error: groupError } = useQuery({
-		queryKey: ["server-group"],
+		queryKey: ["server-group"], enabled: homeActive,
 		queryFn: () => fetchServerGroup(),
 		refetchInterval: 10000,
 		refetchOnWindowFocus: true,
 		retry: false,
 	});
 	const { data: serviceData, error: serviceError } = useQuery({
-		queryKey: ["service"],
+		queryKey: ["service"], enabled: homeActive,
 		queryFn: () => fetchService(),
 		refetchOnMount: true,
 		refetchOnWindowFocus: true,
@@ -149,7 +194,7 @@ export default function Servers({
 		retry: false,
 	});
 	const { data: displaySettings, isPending: displaySettingsLoading } = useQuery({
-		queryKey: ["setting"], queryFn: fetchSetting, refetchOnWindowFocus: true, refetchInterval: 30000,
+		queryKey: ["setting"], enabled: homeActive, queryFn: fetchSetting, refetchOnWindowFocus: true, refetchInterval: 30000,
 	});
 	const statisticsSplit = displaySettings?.data?.config?.statistics_split !== false;
 	const settingClient = useQueryClient();
@@ -263,10 +308,10 @@ export default function Servers({
 	}, [preference]);
 
 	useLayoutEffect(() => {
-		if (nezhaWsData) {
+		if (homeActive && nezhaWsData) {
 			restoreScrollPosition();
 		}
-	}, [nezhaWsData, restoreScrollPosition]);
+	}, [homeActive, nezhaWsData, restoreScrollPosition]);
 
 	const groupServerIdSets = useMemo(() => {
 		const sets = new Map<string, Set<number>>();
@@ -523,8 +568,60 @@ export default function Servers({
 		status,
 	]);
 
+	const sizeCards = import.meta.env.VITE_THEME_VARIANT !== "paper" && !presentation && inline !== "1" && filteredServers.length >= 20;
+	const serverGrid = useServerGridSizing(sizeCards);
+	const finishSort = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+	const prepareSort = useCallback((open: boolean) => {
+		clearTimeout(finishSort.current);
+		const grid = serverGrid.current;
+		if (!grid) return;
+		if (open) {
+			markDistantSortCards(grid);
+			grid.setAttribute("data-changing-order", "");
+		} else {
+			finishSort.current = setTimeout(() => grid.removeAttribute("data-changing-order"), 200);
+		}
+	}, [serverGrid]);
+	// Reclassify the new order before paint, including a card moved into view
+	// from the very end of the list.
+	useLayoutEffect(() => {
+		const grid = serverGrid.current;
+		if (grid?.hasAttribute("data-changing-order")) markDistantSortCards(grid);
+	}, [filteredServers, serverGrid]);
+	// A live CPU, traffic or connection sample can reorder the same keyed cards
+	// again without changing the selected menu item. Align their logos in that commit.
+	const lastSort = useRef({ sortType, sortOrder, servers: filteredServers });
+	useLayoutEffect(() => {
+		const previous = lastSort.current;
+		lastSort.current = { sortType, sortOrder, servers: filteredServers };
+		const grid = serverGrid.current;
+		if (!grid || !homeActive) return;
+		const metricChanged = previous.sortType !== sortType || previous.sortOrder !== sortOrder;
+		const orderChanged = previous.servers !== filteredServers && (
+			previous.servers.length !== filteredServers.length ||
+			filteredServers.some((server, i) => previous.servers[i].id !== server.id)
+		);
+		if (metricChanged || orderChanged) alignVisibleProviderLogos(grid);
+	}, [sortType, sortOrder, filteredServers, homeActive, serverGrid]);
+	// Allow the first frame back to reuse the card heights from before navigation.
+	// Resume normal layout after the route settles so late data and images can resize every row.
+	useLayoutEffect(() => {
+		const grid = serverGrid.current;
+		if (!grid || !sizeCards) return;
+		let settled: ReturnType<typeof setTimeout> | undefined;
+		if (!homeActive) grid.removeAttribute("data-changing-order");
+		else if (grid.hasAttribute("data-returning")) {
+			settled = setTimeout(() => grid.removeAttribute("data-returning"), 160);
+		}
+		return () => {
+			clearTimeout(settled);
+			clearTimeout(finishSort.current);
+			if (homeActive) grid.setAttribute("data-returning", "");
+		};
+	}, [homeActive, sizeCards, serverGrid]);
 	const currentBackendError = backendError || groupError || serviceError;
 
+	if (!homeActive && !nezhaWsData) return null;
 	if (!nezhaWsData && (currentBackendError || initialTimedOut)) {
 		return <BackendErrorState error={currentBackendError || new Error(t("info.websocketConnecting"))} />;
 	}
@@ -548,7 +645,8 @@ export default function Servers({
 
 	return (
         <>
-		<div className="mx-auto w-full max-w-5xl px-0">
+		<div data-parked-home={homeActive ? undefined : ""} aria-hidden={homeActive ? undefined : true} inert={!homeActive} className="mx-auto w-full max-w-5xl px-0">
+			<Activity mode={homeActive ? "visible" : "hidden"}>
 			<Overview
                 map={presentation && hasServers && showMap === "1" ? <MapView now={nezhaWsData.now} serverList={nezhaWsData.servers}/> : undefined}
                 displayHiddenExpanded={!!showDisplayHidden}
@@ -631,7 +729,7 @@ export default function Servers({
 				>
 					<button
 						aria-label="Toggle sort direction"
-						onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+						onClick={() => { prepareSort(false); setSortOrder(sortOrder === "asc" ? "desc" : "asc"); }}
 						disabled={sortType === "default"}
 						className="flex h-full cursor-pointer items-center gap-1.5 pl-3 pr-1.5 disabled:cursor-not-allowed disabled:opacity-40"
 					>
@@ -650,7 +748,7 @@ export default function Servers({
 						</span>
 					</button>
 					<span className="text-stone-300 dark:text-stone-600 mb-0.5">|</span>
-					<SortMetricSelect />
+					<SortMetricSelect onOpenChange={prepareSort} />
 				</div>
 			</div>
 			{!presentation && hasServers && showMap === "1" && (
@@ -661,35 +759,24 @@ export default function Servers({
 					? <ServerPlanTraffic serverList={filteredServers} onClose={() => selectStatisticsView("closed")} />
 					: <ServiceTracker serverList={filteredServers} view={statisticsSplit ? statisticsView : "both"} onClose={() => selectStatisticsView("closed")} />
 			)}
-			{!hasServers ? (
+			</Activity>
+			<HomeTrafficProvider enabled={homeActive && status !== "offline" && onlineServers > 0 && filteredServers.length > 0}>{!hasServers ? (
 				<ServerEmptyState />
 			) : filteredServers.length > 0 ? (
 				inline === "1" ? (
 					<section onPointerDownCapture={warmDetailCharts} onFocusCapture={warmDetailCharts} className="flex flex-col gap-2 overflow-x-scroll p-px scrollbar-hidden mt-6 server-inline-list">
-						{filteredServers.map((serverInfo) => (
-							<InlineCardView
-								key={serverInfo.id}
-								now={nezhaWsData.now}
-								serverInfo={serverInfo}
-							/>
-						))}
+						<ServerRows active={homeActive} now={nezhaWsData.now} servers={filteredServers} Card={InlineCardView} />
 					</section>
 				) : (
-					<section onPointerDownCapture={warmDetailCharts} onFocusCapture={warmDetailCharts} className="grid grid-cols-1 gap-2 md:grid-cols-2 mt-6 server-card-list">
-						{filteredServers.map((serverInfo) => (
-							<CardView
-								key={serverInfo.id}
-								now={nezhaWsData.now}
-								serverInfo={serverInfo}
-							/>
-						))}
+					<section ref={serverGrid} data-size-cards={sizeCards || undefined} onPointerDownCapture={warmDetailCharts} onFocusCapture={warmDetailCharts} className="grid grid-cols-1 gap-2 md:grid-cols-2 mt-6 server-card-list">
+						<ServerRows active={homeActive} now={nezhaWsData.now} servers={filteredServers} Card={CardView} />
 					</section>
 				)
 			) : (
 				<ServerEmptyState filtered />
-			)}
+			)}</HomeTrafficProvider>
 		</div>
-        {afterContent}
+        {afterContent && <Activity mode={homeActive ? "visible" : "hidden"}>{afterContent}</Activity>}
         </>
 	);
 }

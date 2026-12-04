@@ -219,12 +219,38 @@ export function PeriodSelector({
 	);
 }
 
+// Use the socket's existing sample window; a chart does not observe every
+// report while its tab is hidden, and React can batch multiple reports.
+function realtimeResourceSeries(history: NezhaWebsocketResponse[], server: NezhaServer, now: number) {
+	const frames = new Map<number, NezhaServer>();
+	for (const message of history) {
+		const node = message.servers.find(item => item.id === server.id);
+		if (node && Number.isFinite(message.now)) frames.set(message.now, node);
+	}
+	if (Number.isFinite(now)) frames.set(now, server);
+
+	const memory: memChartData[] = [];
+	const processes: processChartData[] = [];
+	const connections: connectChartData[] = [];
+	for (const [ts, { host, state }] of [...frames].sort(([a], [b]) => a - b).slice(-30)) {
+		const timeStamp = String(ts);
+		memory.push({
+			timeStamp,
+			mem: host.mem_total > 0 ? state.mem_used / host.mem_total * 100 : 0,
+			swap: host.swap_total > 0 ? state.swap_used / host.swap_total * 100 : 0,
+		});
+		processes.push({ timeStamp, process: state.process_count || 0 });
+		connections.push({ timeStamp, tcp: state.tcp_conn_count || 0, udp: state.udp_conn_count || 0 });
+	}
+	return { memory, processes, connections };
+}
+
 export default function ServerDetailChart({
 	server_id,
 }: {
 	server_id: string;
 }) {
-	const { lastData, connected, messageHistory } = useWebSocketContext();
+	const { lastData, messageHistory } = useWebSocketContext();
 	const [selectedPeriod, setSelectedPeriod] = useState<ChartPeriod>("realtime");
  const [onlineView, setOnlineView] = useState(false);
  useEffect(() => setOnlineView(false), [server_id]);
@@ -258,21 +284,13 @@ export default function ServerDetailChart({
 		}
 	}, [isLogin, isTsdbEnabled, selectedPeriod]);
 
-	if (!connected && !lastData) {
-		return <ServerDetailChartLoading />;
-	}
-
 	const nezhaWsData = lastData;
-
-	if (!nezhaWsData) {
-		return <ServerDetailChartLoading />;
-	}
-
-	const server = nezhaWsData.servers.find((s) => s.id === Number(server_id));
-
-	if (!server) {
-		return <ServerDetailChartLoading />;
-	}
+	const server = lastData?.servers.find(s => s.id === Number(server_id));
+	const realtime = !onlineView && (!isTsdbEnabled || selectedPeriod === "realtime");
+	const resources = useMemo(() => {
+		if (realtime && lastData && server) return realtimeResourceSeries(messageHistory, server, lastData.now);
+	}, [realtime, lastData, server, messageHistory]);
+	if (!nezhaWsData || !server) return <ServerDetailChartLoading />;
 
 	const gpuStats = server.state.gpu || [];
 	const gpuList = server.host.gpu || [];
@@ -299,7 +317,7 @@ export default function ServerDetailChart({
 				<MemChart
 					now={nezhaWsData.now}
 					data={server}
-					messageHistory={messageHistory}
+					realtimePoints={resources?.memory}
 					period={activePeriod}
 				/>
 				<DiskChart
@@ -311,7 +329,7 @@ export default function ServerDetailChart({
 				<ProcessChart
 					now={nezhaWsData.now}
 					data={server}
-					messageHistory={messageHistory}
+					realtimePoints={resources?.processes}
 					period={activePeriod}
 				/>
 				<NetworkChart
@@ -323,7 +341,7 @@ export default function ServerDetailChart({
 				<ConnectChart
 					now={nezhaWsData.now}
 					data={server}
-					messageHistory={messageHistory}
+					realtimePoints={resources?.connections}
 					period={activePeriod}
 				/>
 			</IsolatedChildren>
@@ -746,21 +764,15 @@ function CpuChart({
 function ProcessChart({
 	now,
 	data,
-	messageHistory,
+	realtimePoints,
 	period,
 }: {
 	now: number;
 	data: NezhaServer;
-	messageHistory: NezhaWebsocketResponse[];
+	realtimePoints?: processChartData[];
 	period: ChartPeriod;
 }) {
 	const { t } = useTranslation();
-	const [processChartData, setProcessChartData] = useState(
-		[] as processChartData[],
-	);
-	const hasInitialized = useRef(false);
-	const [historyLoaded, setHistoryLoaded] = useState(false);
-
 	const customBackgroundImage =
 		(window.CustomBackgroundImage as string) !== ""
 			? window.CustomBackgroundImage
@@ -784,62 +796,6 @@ function ProcessChart({
 			transformProcessData,
 		);
 
-	// 初始化历史数据
-	useEffect(() => {
-		if (
-			period === "realtime" &&
-			!hasInitialized.current &&
-			messageHistory.length > 0
-		) {
-			const historyData = messageHistory
-				.map((wsData) => {
-					const server = wsData.servers.find((s) => s.id === data.id);
-					if (!server) return null;
-					const { process } = formatNezhaInfo(wsData.now, server);
-					return {
-						timeStamp: wsData.now.toString(),
-						process,
-					};
-				})
-				.filter((item): item is processChartData => item !== null)
-				.reverse();
-
-			setProcessChartData(historyData);
-			hasInitialized.current = true;
-			setHistoryLoaded(true);
-		}
-	}, [messageHistory, data.id, period]);
-
-	// Reset when switching to realtime
-	useEffect(() => {
-		if (period === "realtime") {
-			hasInitialized.current = false;
-			setHistoryLoaded(false);
-		}
-	}, [period]);
-
-	// 修改实时数据更新逻辑
-	useEffect(() => {
-		if (data && historyLoaded && period === "realtime") {
-			const timestamp = Date.now().toString();
-			setProcessChartData((prevData) => {
-				let newData = [] as processChartData[];
-				if (prevData.length === 0) {
-					newData = [
-						{ timeStamp: timestamp, process },
-						{ timeStamp: timestamp, process },
-					];
-				} else {
-					newData = [...prevData, { timeStamp: timestamp, process }];
-					if (newData.length > 30) {
-						newData.shift();
-					}
-				}
-				return newData;
-			});
-		}
-	}, [data, historyLoaded, process, period]);
-
 	const chartConfig = {
 		process: {
 			label: "Process",
@@ -847,7 +803,7 @@ function ProcessChart({
 	} satisfies ChartConfig;
 
 	const displayData =
-		period === "realtime" ? processChartData : processHistoricalData;
+		period === "realtime" ? realtimePoints ?? [] : processHistoricalData;
 
 	return (
 		<Card
@@ -944,19 +900,15 @@ function ProcessChart({
 function MemChart({
 	now,
 	data,
-	messageHistory,
+	realtimePoints,
 	period,
 }: {
 	now: number;
 	data: NezhaServer;
-	messageHistory: NezhaWebsocketResponse[];
+	realtimePoints?: memChartData[];
 	period: ChartPeriod;
 }) {
 	const { t } = useTranslation();
-	const [memChartData, setMemChartData] = useState([] as memChartData[]);
-	const hasInitialized = useRef(false);
-	const [historyLoaded, setHistoryLoaded] = useState(false);
-
 	const customBackgroundImage =
 		(window.CustomBackgroundImage as string) !== ""
 			? window.CustomBackgroundImage
@@ -969,63 +921,6 @@ function MemChart({
  const memHistoricalData: memChartData[] = (history.series?.[0] ?? []).map(point => ({timeStamp: String(point.ts), mem: data.host.mem_total > 0 ? point.value / data.host.mem_total * 100 : 0, swap: swapMap.get(point.ts) ?? 0}));
 
 
-	// 初始化历史数据
-	useEffect(() => {
-		if (
-			period === "realtime" &&
-			!hasInitialized.current &&
-			messageHistory.length > 0
-		) {
-			const historyData = messageHistory
-				.map((wsData) => {
-					const server = wsData.servers.find((s) => s.id === data.id);
-					if (!server) return null;
-					const { mem, swap } = formatNezhaInfo(wsData.now, server);
-					return {
-						timeStamp: wsData.now.toString(),
-						mem,
-						swap,
-					};
-				})
-				.filter((item): item is memChartData => item !== null)
-				.reverse();
-
-			setMemChartData(historyData);
-			hasInitialized.current = true;
-			setHistoryLoaded(true);
-		}
-	}, [messageHistory, data.id, period]);
-
-	// Reset when switching to realtime
-	useEffect(() => {
-		if (period === "realtime") {
-			hasInitialized.current = false;
-			setHistoryLoaded(false);
-		}
-	}, [period]);
-
-	// 修改实时数据更新逻辑
-	useEffect(() => {
-		if (data && historyLoaded && period === "realtime") {
-			const timestamp = Date.now().toString();
-			setMemChartData((prevData) => {
-				let newData = [] as memChartData[];
-				if (prevData.length === 0) {
-					newData = [
-						{ timeStamp: timestamp, mem, swap },
-						{ timeStamp: timestamp, mem, swap },
-					];
-				} else {
-					newData = [...prevData, { timeStamp: timestamp, mem, swap }];
-					if (newData.length > 30) {
-						newData.shift();
-					}
-				}
-				return newData;
-			});
-		}
-	}, [data, historyLoaded, mem, swap, period]);
-
 	const chartConfig = {
 		mem: {
 			label: "Mem",
@@ -1035,7 +930,7 @@ function MemChart({
 		},
 	} satisfies ChartConfig;
 
-	const displayData = period === "realtime" ? memChartData : memHistoricalData;
+	const displayData = period === "realtime" ? realtimePoints ?? [] : memHistoricalData;
 	const isMemLoading = history.isLoading;
 
 	return (
@@ -1379,20 +1274,14 @@ function NetworkChart({
 function ConnectChart({
 	now,
 	data,
-	messageHistory,
+	realtimePoints,
 	period,
 }: {
 	now: number;
 	data: NezhaServer;
-	messageHistory: NezhaWebsocketResponse[];
+	realtimePoints?: connectChartData[];
 	period: ChartPeriod;
 }) {
-	const [connectChartData, setConnectChartData] = useState(
-		[] as connectChartData[],
-	);
-	const hasInitialized = useRef(false);
-	const [historyLoaded, setHistoryLoaded] = useState(false);
-
 	const customBackgroundImage =
 		(window.CustomBackgroundImage as string) !== ""
 			? window.CustomBackgroundImage
@@ -1405,63 +1294,6 @@ function ConnectChart({
  const connectHistoricalData: connectChartData[] = (history.series?.[0] ?? []).map(point => ({timeStamp: String(point.ts), tcp: point.value, udp: udpMap.get(point.ts) ?? 0}));
 
 
-	// 初始化历史数据
-	useEffect(() => {
-		if (
-			period === "realtime" &&
-			!hasInitialized.current &&
-			messageHistory.length > 0
-		) {
-			const historyData = messageHistory
-				.map((wsData) => {
-					const server = wsData.servers.find((s) => s.id === data.id);
-					if (!server) return null;
-					const { tcp, udp } = formatNezhaInfo(wsData.now, server);
-					return {
-						timeStamp: wsData.now.toString(),
-						tcp,
-						udp,
-					};
-				})
-				.filter((item): item is connectChartData => item !== null)
-				.reverse();
-
-			setConnectChartData(historyData);
-			hasInitialized.current = true;
-			setHistoryLoaded(true);
-		}
-	}, [messageHistory, data.id, period]);
-
-	// Reset when switching to realtime
-	useEffect(() => {
-		if (period === "realtime") {
-			hasInitialized.current = false;
-			setHistoryLoaded(false);
-		}
-	}, [period]);
-
-	// 修改实时数据更新逻辑
-	useEffect(() => {
-		if (data && historyLoaded && period === "realtime") {
-			const timestamp = Date.now().toString();
-			setConnectChartData((prevData) => {
-				let newData = [] as connectChartData[];
-				if (prevData.length === 0) {
-					newData = [
-						{ timeStamp: timestamp, tcp, udp },
-						{ timeStamp: timestamp, tcp, udp },
-					];
-				} else {
-					newData = [...prevData, { timeStamp: timestamp, tcp, udp }];
-					if (newData.length > 30) {
-						newData.shift();
-					}
-				}
-				return newData;
-			});
-		}
-	}, [data, historyLoaded, tcp, udp, period]);
-
 	const chartConfig = {
 		tcp: {
 			label: "TCP",
@@ -1472,7 +1304,7 @@ function ConnectChart({
 	} satisfies ChartConfig;
 
 	const displayData =
-		period === "realtime" ? connectChartData : connectHistoricalData;
+		period === "realtime" ? realtimePoints ?? [] : connectHistoricalData;
 	const isConnectLoading = history.isLoading;
 
 	return (

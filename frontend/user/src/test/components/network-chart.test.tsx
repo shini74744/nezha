@@ -1,5 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -392,4 +392,62 @@ it("uses saved service colors, including single-line tooltip and duplicate names
  for(const row of rows)expect(lines.some(line=>line.getAttribute("data-stroke")===row.chart_color)).toBe(true);
  expect(screen.getByRole("button",{name:/同名服务 #1/})).toBeInTheDocument();
  expect(screen.getByRole("button",{name:/同名服务 #2/})).toBeInTheDocument();
+});
+
+it("finishes a large sliced peak calculation with every timestamp and ignores superseded inputs", async () => {
+ const user = userEvent.setup();
+ const first = Array.from({length: 560}, (_,i) => ({ created_at: i * 1000, Alpha: 20, Beta: 80 }));
+ const second = first.map(row => ({...row, Alpha: 91}));
+ const props = {chartDataKey:["Alpha","Beta"], chartConfig, chartData:clientChartData, serverName:"test",
+  formattedData:first, isPeriodLoading:false, period:"1d" as const, onPeriodChange:vi.fn(), isLogin:true};
+ const view = render(<NetworkChartClient {...props}/>);
+ const toggle = screen.getByRole("switch");
+ if (toggle.getAttribute("aria-checked") !== "true") await user.click(toggle);
+ view.rerender(<NetworkChartClient {...props} formattedData={second}/>);
+ const rendered = await screen.findByTestId("composed-chart", {}, {timeout: 5000});
+ const rows = JSON.parse(rendered.getAttribute("data-values")!);
+ expect(rows).toHaveLength(second.length);
+ rows.forEach((row: {created_at: number; Alpha: number; Beta: number}, i: number) => {
+  expect(row.created_at).toBe(second[i].created_at);
+  expect(row.Alpha).toBeCloseTo(91, 9);
+  expect(row.Beta).toBeCloseTo(80, 9);
+ });
+});
+
+
+it("keeps the mounted plot when adding lines and while the single-line view is being prepared", async () => {
+	const peakTasks = await import("@/lib/network-peak-task");
+	const jobs: Array<() => void> = [];
+	const worker = vi.spyOn(peakTasks, "startPeakTask").mockImplementation((data, keys, done) => {
+		let active = true;
+		jobs.push(() => { if (active) done(peakTasks.smoothSmallHistory(data, keys)); });
+		return () => { active = false; };
+	});
+	const keys = ["Alpha", "Beta", "Gamma"];
+	const history = Array.from({length: 535}, (_, i) => ({ created_at: i * 1000, Alpha: i, Beta: i + 2, Gamma: i + 3 }));
+	const chartData = Object.fromEntries(keys.map((key, j) => [key, history.map((row, i) =>
+		({ created_at: row.created_at, avg_delay: i + j, packet_loss: i % 3 }))]));
+	try {
+		const user = userEvent.setup();
+		render(<NetworkChartClient chartDataKey={keys} chartConfig={chartConfig} chartData={chartData}
+			historyScope="test" serverName="test" formattedData={history} isPeriodLoading={false}
+			period="1d" onPeriodChange={vi.fn()} isLogin={true} />);
+		const toggle = screen.getByRole("switch");
+		if (toggle.getAttribute("aria-checked") !== "true") await user.click(toggle);
+		await waitFor(() => expect(jobs).toHaveLength(1));
+		act(() => jobs[0]());
+		const plot = await screen.findByTestId("composed-chart");
+		await user.click(screen.getByRole("button", {name: /^Alpha/}));
+		expect(jobs).toHaveLength(2);
+		expect(screen.getByTestId("composed-chart")).toBe(plot);
+		expect(screen.getAllByTestId("line")).toHaveLength(3);
+		act(() => jobs[1]());
+		expect(screen.getByTestId("area")).toBeInTheDocument();
+		for (const [name, count] of [[/^Beta/, 2], [/^Gamma/, 3]] as const) {
+			await user.click(screen.getByRole("button", {name}));
+			expect(screen.getByTestId("composed-chart")).toBe(plot);
+			expect(screen.getAllByTestId("line")).toHaveLength(count);
+		}
+		expect(jobs).toHaveLength(2);
+	} finally { worker.mockRestore(); }
 });

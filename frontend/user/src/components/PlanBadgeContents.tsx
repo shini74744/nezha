@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { observeBadgeText, refreshBadgeText } from "@/lib/badge-ink-alignment";
 import "./plan-badge.css";
 
@@ -11,10 +11,10 @@ export default function PlanBadgeContents({
 	children?: string;
 }) {
 	const textRef = useRef<HTMLSpanElement>(null);
-	useLayoutEffect(() => {
+	useEffect(() => {
 		if (textRef.current) return observeBadgeText(textRef.current);
 	}, []);
-	useLayoutEffect(() => {
+	useEffect(() => {
 		if (textRef.current) refreshBadgeText(textRef.current);
 	});
 	return (

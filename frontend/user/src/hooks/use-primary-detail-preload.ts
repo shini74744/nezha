@@ -56,5 +56,10 @@ export function usePrimaryDetailPreload(serverId?: number, { connectivity = fals
 		});
 		return () => { stopped = true; cancelIdle?.(); };
 	}, [client, serverId, warmTab]);
-	return warmTab;
+ // A prefetched query may never gain a chart subscriber when the visitor goes
+ // back early. Abort only this node's unused read, preserving its cached data.
+ useEffect(() => () => {
+  if (serverId) void client.cancelQueries({ queryKey: ["monitor", serverId, "1d"], exact: true, type: "inactive" });
+ }, [client, serverId]);
+ return warmTab;
 }

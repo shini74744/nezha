@@ -1,3 +1,4 @@
+import DetailSectionLoading from "./loading/DetailSectionLoading";
 import { SessionError } from "./SessionError";
 import { useLoginUser } from "@/hooks/use-login-user";
 import {useState} from "react";
@@ -40,7 +41,7 @@ export default function ServerLatency({serverId}:{serverId:number}){
  const history=useQuery({queryKey:["latency-history",serverId,viewer,selected,data?.finished_at],queryFn:({signal})=>latencyRequest<LatencyPoint[]>(serverId,"GET",selected,signal),enabled:member.session!=="unknown"&&!!selected&&!snapshotAt&&!query.isError,retry:1});
  if(member.session==="unknown"&&member.isError)return <SessionError retry={()=>{void member.refetch()}}/>;
  if(query.isError)return <Card><CardContent className="p-4"><p role="alert">无法读取延迟记录</p><Button variant="outline" onClick={()=>void query.refetch()}>重试</Button></CardContent></Card>;
- if(!live)return <p role="status" className="p-4 text-sm">正在读取延迟…</p>;
+ if(!live)return <DetailSectionLoading />;
  const results=(data?.results||[]).filter(r=>(r.family||"IPv4")===activeFamily),groups=[...new Set(results.map(r=>r.group))],carriers=["最速",...new Set(results.map(r=>r.icon||"其他"))];
  const provinces=new Set(results.map(r=>r.group+":"+r.name)),available=new Set(results.filter(r=>r.delay_ms!==undefined).map(r=>r.group+":"+r.name));
  const choose=(items:ConnectivityResult[])=>{

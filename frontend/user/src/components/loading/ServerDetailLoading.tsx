@@ -1,4 +1,5 @@
-import { useRef, type ReactNode } from "react";
+import { holdDetailCharts } from "@/lib/detail-chart-queue";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { safeSessionStorage } from "@/lib/storage";
@@ -17,25 +18,36 @@ export function ServerDetailFrame({ title, className, recorded, children }: {
 }) {
 	const navigate = useNavigate();
 	const { t } = useTranslation();
-	const press = useRef<{ x: number; y: number } | null>(null);
+	const press = useRef<{ id: number; x: number; y: number; release: () => void } | null>(null);
+ const endPress = () => {
+  press.current?.release();
+  press.current = null;
+ };
+ useEffect(() => {
+  window.addEventListener("blur", endPress);
+  return () => { window.removeEventListener("blur", endPress); endPress(); };
+ }, []);
 	return (
 		<div className={className ?? "mx-auto w-full max-w-5xl px-0"} data-offline-summary={recorded || undefined}>
 			{import.meta.env.VITE_THEME_VARIANT === "paper" && <PaperTool kind="bookmark" className="paper-record-bookmark" />}
 			<Link key="back" to="/" aria-label={t("error.backToHome")} className="relative flex flex-none cursor-pointer font-semibold leading-none items-center break-all tracking-tight text-xl gap-1 server-name isolate before:absolute before:-z-10 before:-left-3 before:top-1/2 before:size-11 before:-translate-y-1/2"
 				onPointerDown={event => {
-					if (title || !event.isPrimary || event.button !== 0) return;
+					if (!event.isPrimary || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
 					// Keep a stationary press on its link if the header moves when the first report arrives.
-					press.current = { x: event.clientX, y: event.clientY };
+					endPress();
+					press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, release: holdDetailCharts() };
 					event.currentTarget.setPointerCapture?.(event.pointerId);
 				}}
 				onPointerMove={event => {
-					if (!press.current || !event.currentTarget.hasPointerCapture?.(event.pointerId)) return;
+					if (press.current?.id !== event.pointerId) return;
 					if (Math.hypot(event.clientX - press.current.x, event.clientY - press.current.y) > 8) {
-						event.currentTarget.releasePointerCapture(event.pointerId);
-						press.current = null;
+						if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+						endPress();
 					}
 				}}
-				onLostPointerCapture={() => { press.current = null; }}
+				onPointerCancel={endPress}
+				onPointerUp={endPress}
+				onLostPointerCapture={endPress}
 				onClick={event => {
 					if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 					if (safeSessionStorage.getItem("fromMainPage") === "true" && window.history.state?.idx !== 0) {

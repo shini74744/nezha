@@ -1,0 +1,38 @@
+@media screen {
+	.server-card-list[data-size-cards][data-changing-order] > [data-server-card][data-card-sized][data-sort-distant] {
+		content-visibility: auto;
+		contain-intrinsic-block-size: var(--server-card-content-height);
+	}
+	.server-card-list[data-size-cards][data-changing-order] > [data-card-sized]:is(:hover, :focus-within) {
+		content-visibility: visible;
+	}
+	.server-card-list[data-size-cards] > [data-server-card][data-measuring-card] {
+		align-self: start;
+		content-visibility: visible;
+	}
+}
+
+/* Keep the grid's layout tree while the detail route owns the viewport. */
+[data-parked-home] {
+	position: fixed;
+	inset: 0 1rem auto;
+	width: auto;
+	height: 0;
+	overflow: hidden;
+	opacity: 0;
+	pointer-events: none;
+}
+
+@media (max-width: 767px) {
+	.server-card-list[data-size-cards][data-returning] > [data-server-card][data-card-sized] {
+		content-visibility: auto;
+		contain-intrinsic-block-size: var(--server-card-content-height);
+	}
+	.server-card-list[data-size-cards][data-returning] > [data-card-sized]:is(:hover, :focus-within) {
+		content-visibility: visible;
+	}
+}
+
+@media (min-width: 768px) {
+ [data-parked-home] { inset-inline: calc(var(--spacing, .25rem) * 10); }
+}

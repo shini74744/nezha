@@ -1,3 +1,4 @@
+import {useHomeCardLive} from "@/context/home-list-active";
 import { Server } from "lucide-react";
 import { GitHubIcon } from "@/components/Icon";
 import {
@@ -93,13 +94,14 @@ export function NativeName({
 	online: boolean;
 	detail?: boolean;
 }) {
+	const active = useHomeCardLive();
 	const f = useFeature("nameColor"),
 		enabled = f.enabled && (detail ? f.detail : f.list),
-		now = useTick(enabled && online ? 1000 : 0);
+		now = useTick(active && enabled && online ? 1000 : 0);
 	const [offlineAlpha, setOfflineAlpha] = useState("0.60");
 	useEffect(() => {
 		setOfflineAlpha("0.60");
-		if (!enabled || online) return;
+		if (!active || !enabled || online) return;
 		let phase = 0, direction = 1;
 		const timer = window.setInterval(() => {
 			phase += direction * 0.05;
@@ -108,7 +110,7 @@ export function NativeName({
 			setOfflineAlpha((0.4 + phase * 0.4).toFixed(2));
 		}, 100);
 		return () => window.clearInterval(timer);
-	}, [enabled, online]);
+	}, [active, enabled, online]);
 	const hue =
 		30 + (((now % 300000) / 300000 + namePhase[detail ? 1 : 0]) % 1) * 300;
 	return (

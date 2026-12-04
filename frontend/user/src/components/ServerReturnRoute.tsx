@@ -1,10 +1,10 @@
+import DetailSectionLoading from "./loading/DetailSectionLoading";
 import { SessionError } from "./SessionError";
 import { useLoginUser } from "@/hooks/use-login-user";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	ArrowRight,
 	ChevronDown,
-	LoaderCircle,
 	RefreshCw,
 	Route,
 } from "lucide-react";
@@ -422,6 +422,7 @@ export default function ServerReturnRoute({ serverId }: { serverId: number }) {
 		),
 		done = all.filter((r) => r.status !== "pending").length;
  if (member.session === "unknown" && member.isError) return <SessionError retry={() => { void member.refetch(); }} />;
+	if (query.isPending) return <DetailSectionLoading />;
 	return (
 		<section
 			className="rounded-2xl border bg-card/80 backdrop-blur-sm p-4 sm:p-5 text-card-foreground min-w-0"
@@ -505,16 +506,7 @@ export default function ServerReturnRoute({ serverId }: { serverId: number }) {
 					</button>
 				</p>
 			)}
-			{query.isPending ? (
-				<p
-					role="status"
-					className="flex items-center gap-2 py-8 text-sm text-muted-foreground"
-				>
-					<LoaderCircle className="size-4 animate-spin" />
-					正在读取回程记录…
-				</p>
-			) : (
-				data && (
+			{data && (
 					<>
 						{!!data.history?.length && (
 							<SnapshotTimeline
@@ -669,7 +661,6 @@ export default function ServerReturnRoute({ serverId }: { serverId: number }) {
 							</p>
 						)}
 					</>
-				)
 			)}
 		</section>
 	);

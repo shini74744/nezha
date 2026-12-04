@@ -33,7 +33,7 @@ function SortScrollHint() {
 	</>;
 }
 
-export default function SortMetricSelect() {
+export default function SortMetricSelect({onOpenChange}: {onOpenChange?: (open: boolean) => void} = {}) {
 	const { t } = useTranslation();
 	const { sortType, setSortType, setSortOrder } = useSort();
 	const triggerRef = useRef<HTMLButtonElement>(null);
@@ -42,7 +42,7 @@ export default function SortMetricSelect() {
 	const selectedItem = sortType === diskMode ? "disk" : sortType;
 	return (
 		// Sorting is a toolbar action, not a modal: keep page scrolling and its gutter intact.
-		<DropdownMenu modal={false}>
+		<DropdownMenu modal={false} onOpenChange={onOpenChange}>
 			<DropdownMenuTrigger asChild>
 				<button
 					ref={triggerRef}

@@ -2,8 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 // Keep the *current* document offset, not a remembered offset for each tab.
 // Reserve only the visible viewport while the keyed pane briefly shows its
-// loading fallback. Never retain hidden panes, polling subscriptions, or their
-// full document height.
+// loading fallback. Hidden charts must not contribute document height.
 export function useStableDetailViewport(scope: string | number, tab: string) {
  const viewportRef = useRef<HTMLDivElement>(null);
  const floor = useRef(0);

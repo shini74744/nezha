@@ -1,5 +1,5 @@
 import {describe,it,expect,vi,afterEach} from "vitest";
-import {render,act,cleanup} from "@testing-library/react";
+import {render,act,cleanup,waitFor} from "@testing-library/react";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {AppearanceProvider} from "@appearance/site/context";
 import {defaults} from "@appearance/site/config";
@@ -125,4 +125,18 @@ describe("legacy speed wrapper parity",()=>{
   expect(v.container.querySelector("[data-native-speed]")).toBeNull();
   expect(v.container.textContent).toBe("1.00 MiB/s");
  });
+});
+
+it("reserves only the first pending traffic row and releases it for a missing server", async () => {
+ const config=defaults(); config.enabled=true;
+ let finish!: (response: Response) => void;
+ vi.stubGlobal("fetch",vi.fn(()=>new Promise<Response>(resolve=>{finish=resolve;})));
+ const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+ const view=render(<QueryClientProvider client={client}><AppearanceProvider raw={JSON.stringify(config)}>
+  <NativeTraffic serverId={7}/>
+ </AppearanceProvider></QueryClientProvider>);
+ expect(view.container.querySelector("[data-traffic-pending]")).toHaveAttribute("aria-hidden","true");
+ await act(async()=>finish(new Response(JSON.stringify({success:true,data:{}}))));
+ await waitFor(()=>expect(view.container).toBeEmptyDOMElement());
+ view.unmount();client.clear();
 });

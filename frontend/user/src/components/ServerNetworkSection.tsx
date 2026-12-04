@@ -1,4 +1,4 @@
-import { memo, Suspense } from "react";
+import { memo, Suspense, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { fetchSetting } from "@/lib/nezha-api";
@@ -7,6 +7,29 @@ import { Separator } from "./ui/separator";
 
 import { PreloadedNetworkChart as NetworkChart } from "@/lib/detail-modules";
 
+
+// Fetching starts on detail entry. Build the combined page's history table and
+// SVG when the section approaches the viewport; keep its filters once mounted.
+function NetworkHistoryView({ serverId, standalone }: { serverId: number; standalone: boolean }) {
+ const marker = useRef<HTMLDivElement>(null);
+ const [near, setNear] = useState(false);
+ useEffect(() => {
+  if (standalone || near || !marker.current) return;
+  const el = marker.current;
+  if (typeof IntersectionObserver === "undefined" || el.getBoundingClientRect().top <= window.innerHeight + 96) {
+   setNear(true);
+   return;
+  }
+  const observer = new IntersectionObserver(entries => {
+   if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); setNear(true); }
+  }, { rootMargin: "96px 0px" });
+  observer.observe(el);
+  return () => observer.disconnect();
+ }, [standalone, near]);
+ return standalone || near
+  ? <Suspense fallback={<DetailSectionLoading />}><NetworkChart server_id={serverId} show /></Suspense>
+  : <div ref={marker}><DetailSectionLoading /></div>;
+}
 
 // Both views use one chart instance, so changing tabs preserves its filters
 // and never creates a second polling request.
@@ -32,9 +55,7 @@ function ServerNetworkSection({
 					<Separator className="flex-1" />
 				</div>
 			)}
-			<Suspense fallback={<DetailSectionLoading />}>
-				<NetworkChart key={server_id} server_id={server_id} show />
-			</Suspense>
+			<NetworkHistoryView key={server_id} serverId={server_id} standalone={standalone} />
 		</section>
 	);
 }

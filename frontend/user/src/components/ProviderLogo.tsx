@@ -3,19 +3,107 @@ import type {CSSProperties} from "react";
 import {useLayoutEffect,useRef,useState} from "react";
 import {safeLogoSource} from "../../../shared/other-routes";
 import type {LogoValue} from "../../../shared/logo";
+// The logo boxes are absolutely positioned. Read the old layout of every
+// affected card, then update their boxes together before the same paint.
+type ReadPlacement = () => (() => void) | undefined;
+const pendingPlacements = new Set<ReadPlacement>();
+let placementFrame = 0;
+let microtaskPending = false;
+function flushPlacements() {
+ if (placementFrame) cancelAnimationFrame(placementFrame);
+ placementFrame = 0;
+ microtaskPending = false;
+ const batch = Array.from(pendingPlacements);
+ pendingPlacements.clear();
+ const writes = batch.map(read => read());
+ for (const write of writes) write?.();
+}
+function schedulePlacement(read: ReadPlacement, initial = false) {
+ pendingPlacements.add(read);
+ if (microtaskPending) return;
+ if (initial) {
+  microtaskPending = true;
+  queueMicrotask(flushPlacements);
+ } else if (!placementFrame) {
+  placementFrame = requestAnimationFrame(flushPlacements);
+ }
+}
+// Deliver all resized cards together. ResizeObserver already runs after layout
+// and before paint; waiting for another animation frame exposes the old position.
+const placementsByElement = new Map<Element, Set<ReadPlacement>>();
+let placementObserver: ResizeObserver | undefined;
+function watchPlacement(elements: Element[], read: ReadPlacement) {
+	placementObserver ??= new ResizeObserver(entries => {
+		for (const {target} of entries) {
+			for (const callback of placementsByElement.get(target) ?? []) pendingPlacements.add(callback);
+		}
+		if (pendingPlacements.size) flushPlacements();
+	});
+	for (const el of elements) {
+		let callbacks = placementsByElement.get(el);
+		if (!callbacks) {
+			callbacks = new Set();
+			placementsByElement.set(el, callbacks);
+			placementObserver.observe(el);
+		}
+		callbacks.add(read);
+	}
+	return () => {
+		for (const el of elements) {
+			const callbacks = placementsByElement.get(el);
+			callbacks?.delete(read);
+			if (callbacks?.size === 0) {
+				placementsByElement.delete(el);
+				placementObserver?.unobserve(el);
+			}
+		}
+		if (!placementsByElement.size) {
+			placementObserver?.disconnect();
+			placementObserver = undefined;
+		}
+	};
+}
+// Resorting an existing grid can move the heading within its row before a size
+// notification arrives. Resolve visible logos while that layout is being committed.
+export function alignVisibleProviderLogos(grid: HTMLElement) {
+	const viewportHeight = window.innerHeight;
+	for (const card of grid.children) {
+		const placements = placementsByElement.get(card);
+		if (!placements) continue;
+		const rect = card.getBoundingClientRect();
+		if (rect.height && rect.bottom >= 0 && rect.top <= viewportHeight) {
+			for (const read of placements) pendingPlacements.add(read);
+		}
+	}
+	if (pendingPlacements.size) flushPlacements();
+}
+
 export default function ProviderLogo({value,mobileSlot=false,offline=false}:{value?:LogoValue;mobileSlot?:boolean;offline?:boolean}){
  const src=safeLogoSource(value?.logo),[failed,setFailed]=useState(""),ref=useRef<HTMLSpanElement>(null);
 // biome-ignore lint/correctness/useExhaustiveDependencies: Re-measure when the logo image or its fallback mounts, not only when placement changes.
- useLayoutEffect(()=>{const box=ref.current,card=box?.closest<HTMLElement>("[data-server-card]"),heading=box?.parentElement;if(!box||!card||!heading)return;let frame=0,disposed=false;
-  const measure=()=>{if(disposed)return;const c=card.getBoundingClientRect(),h=heading.getBoundingClientRect(),progress=heading.querySelector<HTMLElement>("[data-expiry-progress]"),name=heading.querySelector<HTMLElement>("[data-server-name]"),anchor=progress?.getBoundingClientRect().width?progress:name;
+ useLayoutEffect(()=>{const box=ref.current,card=box?.closest<HTMLElement>("[data-server-card]"),heading=box?.parentElement;if(!box||!card||!heading)return;let disposed=false;
+  const measure=()=>{if(disposed||!card.getClientRects().length)return;const c=card.getBoundingClientRect(),h=heading.getBoundingClientRect(),progress=heading.querySelector<HTMLElement>("[data-expiry-progress]"),name=heading.querySelector<HTMLElement>("[data-server-name]"),anchor=progress?.getBoundingClientRect().width?progress:name;
+   const properties = new Map<string, string>();
+   const set = (property: string, value: string) => properties.set(property, value);
+   let fallbackLeft = false;
+   const apply = () => {
+    if (disposed) return;
+    for (const [key, value] of properties) {
+     if (box.style.getPropertyValue(key) !== value) box.style.setProperty(key, value);
+    }
+    box.toggleAttribute("data-logo-ready", imageReady);
+    if (fallbackLeft && box.dataset.desktopLogoPlacement !== "left") box.dataset.desktopLogoPlacement = "left";
+    if (!fallbackLeft && box.hasAttribute("data-desktop-logo-placement")) delete box.dataset.desktopLogoPlacement;
+   };
    let anchorWidth=70;
-   if(anchor){const a=anchor.getBoundingClientRect();anchorWidth=anchor===progress?a.width:70;box.style.setProperty("--nz-logo-desktop-width",anchorWidth+"px");box.style.setProperty("--nz-logo-desktop-center",(a.left-h.left+anchorWidth/2)+"px")}
+   if(anchor){const a=anchor.getBoundingClientRect();anchorWidth=anchor===progress?a.width:70;set("--nz-logo-desktop-width",anchorWidth+"px");set("--nz-logo-desktop-center",(a.left-h.left+anchorWidth/2)+"px")}
    const desktopTop=c.top+card.clientTop,desktopBottom=Math.max(desktopTop,h.top-4),desktopHeight=Math.min(28,desktopBottom-desktopTop);
-   box.style.setProperty("--nz-logo-desktop-height",desktopHeight+"px");box.style.setProperty("--nz-logo-desktop-gap",(h.top-(desktopTop+desktopBottom)/2-desktopHeight/2-3)+"px");
-   delete box.dataset.desktopLogoPlacement;
+   set("--nz-logo-desktop-height",desktopHeight+"px");set("--nz-logo-desktop-gap",(h.top-(desktopTop+desktopBottom)/2-desktopHeight/2-3)+"px");
+
    // Offline cards may have no room above a multiline name. Use only the
    // existing space below the status/flag, never move text or resize the card.
    const logoImg=box.querySelector("img"),logoRatio=logoImg?.naturalWidth&&logoImg.naturalHeight?logoImg.naturalWidth/logoImg.naturalHeight:1;
+   const imageReady=!!(logoImg?.complete && logoImg.naturalWidth && logoImg.naturalHeight);
    const desiredHeight=Math.min(28,logoImg?.naturalHeight||28,anchorWidth/logoRatio);
    if(offline&&window.matchMedia("(min-width: 1024px)").matches&&name&&desktopHeight<desiredHeight){
     const n=name.getBoundingClientRect(),padding=getComputedStyle(card);
@@ -24,16 +112,16 @@ export default function ProviderLogo({value,mobileSlot=false,offline=false}:{val
     const bottom=c.bottom-card.clientTop-parseFloat(padding.paddingBottom);
     const width=Math.min(right-left,70),height=Math.min(28,bottom-top);
     if(width>=16&&height>=16){
-     box.dataset.desktopLogoPlacement="left";
-     box.style.setProperty("--nz-logo-desktop-width",width+"px");
-     box.style.setProperty("--nz-logo-desktop-center",((left+right)/2-h.left)+"px");
-     box.style.setProperty("--nz-logo-desktop-height",height+"px");
-     box.style.setProperty("--nz-logo-desktop-fallback-top",((top+bottom-height)/2-h.top)+"px");
+     fallbackLeft=true;
+     set("--nz-logo-desktop-width",width+"px");
+     set("--nz-logo-desktop-center",((left+right)/2-h.left)+"px");
+     set("--nz-logo-desktop-height",height+"px");
+     set("--nz-logo-desktop-fallback-top",((top+bottom-height)/2-h.top)+"px");
     }
    }
-   if(!mobileSlot)return;const a=card.querySelector<HTMLElement>('[data-metric-label="cpu"]'),b=card.querySelector<HTMLElement>('[data-metric-label="memory"]');let left=12,width=92;
+   if(!mobileSlot)return apply;const a=card.querySelector<HTMLElement>('[data-metric-label="cpu"]'),b=card.querySelector<HTMLElement>('[data-metric-label="memory"]');let left=12,width=92;
    if(a&&b){const start=a.getBoundingClientRect();const range=document.createRange();range.selectNodeContents(b);const end=range.getBoundingClientRect();left=start.left-c.left-card.clientLeft;width=Math.max(24,end.right-start.left)}
-   box.style.setProperty("--nz-logo-slot-left",left+"px");box.style.setProperty("--nz-logo-slot-width",width+"px");
+   set("--nz-logo-slot-left",left+"px");set("--nz-logo-slot-width",width+"px");
    const img=box.querySelector("img"),ratio=(img?.naturalWidth&&img.naturalHeight)?img.naturalWidth/img.naturalHeight:1;
    const obstacles=[...card.querySelectorAll<HTMLElement>("[data-server-name],[data-server-status],[data-server-flag],[data-mobile-billing] [data-billing-expiry],[data-mobile-billing] [data-billing-price],[data-mobile-billing] [data-expiry-progress],[data-mobile-billing] [data-server-link-tags]")].map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height).map(r=>({left:r.left-c.left-card.clientLeft,right:r.right-c.left-card.clientLeft,top:r.top-c.top-card.clientTop,bottom:r.bottom-c.top-card.clientTop}));
    const limit=a?a.getBoundingClientRect().top-c.top-card.clientTop-4:48;
@@ -47,18 +135,34 @@ export default function ProviderLogo({value,mobileSlot=false,offline=false}:{val
     const gap=gaps.filter(g=>g.bottom-g.top>=height).sort((a,b)=>(b.bottom-b.top)-(a.bottom-a.top)||a.top-b.top)[0];
     if(gap)fit={top:(gap.top+gap.bottom-height)/2,width:w,height};
    }
-   box.style.setProperty("--nz-logo-mobile-top",(fit?.top??12)+"px");
-   box.style.setProperty("--nz-logo-mobile-width",(fit?.width??0)+"px");
-   box.style.setProperty("--nz-logo-mobile-height",(fit?.height??0)+"px");
-   box.style.setProperty("--nz-logo-mobile-visible",fit?"visible":"hidden");
+   set("--nz-logo-mobile-top",(fit?.top??12)+"px");
+   set("--nz-logo-mobile-width",(fit?.width??0)+"px");
+   set("--nz-logo-mobile-height",(fit?.height??0)+"px");
+   set("--nz-logo-mobile-visible",fit?"visible":"hidden");
 
+   return apply;
   };
-  const schedule=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(measure)};const observer=new ResizeObserver(schedule);observer.observe(card);observer.observe(heading);const img=box.querySelector("img");img?.addEventListener("load",schedule);for(const e of card.querySelectorAll("[data-metric-label]"))observer.observe(e);window.addEventListener("resize",schedule);document.fonts?.ready.then(schedule);measure();return()=>{disposed=true;img?.removeEventListener("load",schedule);observer.disconnect();cancelAnimationFrame(frame);window.removeEventListener("resize",schedule)};
+  const schedule = () => { if (!disposed) schedulePlacement(measure); };
+  const unwatch = watchPlacement([card, heading, ...card.querySelectorAll("[data-metric-label]")], measure);
+  const img = box.querySelector("img");
+  // Resolve the intrinsic dimensions before the newly downloaded image is painted.
+  const imageLoaded = () => { if (!disposed) schedulePlacement(measure, true); };
+  img?.addEventListener("load", imageLoaded);
+  window.addEventListener("resize", schedule);
+  document.fonts?.ready.then(schedule);
+  schedulePlacement(measure, true);
+  return () => {
+   disposed = true;
+   img?.removeEventListener("load", imageLoaded);
+   unwatch();
+   pendingPlacements.delete(measure);
+   window.removeEventListener("resize", schedule);
+  };
  },[src,mobileSlot,failed,offline]);
  if(!src||failed===src)return null;
  const desktop=logoPlacement(value?.logoLayout,"desktop"),mobile=logoPlacement(value?.logoLayout,"mobile");
  const vars={"--nz-logo-dx":desktop.x+"px","--nz-logo-dy":desktop.y+"px","--nz-logo-ds":desktop.scale/100,"--nz-logo-mx":mobile.x+"px","--nz-logo-my":mobile.y+"px","--nz-logo-ms":mobile.scale/100} as CSSProperties;
- return <span ref={ref} data-provider-logo-box data-mobile-slot={mobileSlot?"true":undefined} style={{...vars,display:"flex",alignItems:"center",justifyContent:"center",width:"var(--nz-logo-desktop-width,70px)",maxWidth:"var(--nz-logo-desktop-width,70px)",height:28,alignSelf:"center",marginBottom:4}}>
+ return <span key={src} ref={ref} data-provider-logo-box data-mobile-slot={mobileSlot?"true":undefined} style={{...vars,display:"flex",alignItems:"center",justifyContent:"center",width:"var(--nz-logo-desktop-width,70px)",maxWidth:"var(--nz-logo-desktop-width,70px)",height:28,alignSelf:"center",marginBottom:4}}>
   <img data-provider-logo src={src} alt={value?.logoLibraryName||"服务器厂商 Logo"} referrerPolicy="no-referrer" onError={()=>setFailed(src)} style={{width:"auto",height:"auto",maxWidth:"100%",maxHeight:28,objectFit:"scale-down",objectPosition:"center",backgroundColor:value?.logoBackground||undefined,borderRadius:2}}/>
  </span>;
 }

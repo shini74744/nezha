@@ -94,3 +94,15 @@ it("refreshes cached data once it reaches the existing ten-second interval", asy
 	await waitFor(() => expect(screen.getByTestId("network")).toHaveTextContent("[7]"));
 	expect(mocks.fetchMonitor).toHaveBeenCalledOnce();
 });
+
+it("aborts only the unused history request when a visitor leaves before the chart mounts", async () => {
+ mocks.fetchMonitor.mockImplementation(() => new Promise(() => {}));
+ const client = preloadClient();
+ const tree = (onDetail: boolean) => <QueryClientProvider client={client}>{onDetail && <Entry id={7} />}<Network id={8} /></QueryClientProvider>;
+ const view = render(tree(true));
+ await waitFor(() => expect(mocks.fetchMonitor).toHaveBeenCalledTimes(2));
+ const signal = (id: number) => mocks.fetchMonitor.mock.calls.find(([node]) => node === id)![2] as AbortSignal;
+ view.rerender(tree(false));
+ expect(signal(7).aborted).toBe(true);
+ expect(signal(8).aborted).toBe(false);
+});

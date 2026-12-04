@@ -50,9 +50,20 @@ import type { NezhaMonitor, ServerMonitorChart } from "@/types/nezha-api";
 import { Label } from "./ui/label";
 import { Switch } from "./ui/switch";
 
-interface ResultItem {
-	created_at: number;
-	[key: string]: number;
+import type { ResultItem } from "@/lib/network-peak-data";
+import { smoothSmallHistory, startPeakTask } from "@/lib/network-peak-task";
+
+// Recharts requests coordinates even for a disabled grid direction.
+const noVerticalGridLines = (): number[] => [];
+
+function timeTicks(data: ResultItem[]) {
+	if (data.length < 6) return data.filter((_, i) => i === 0 || i === data.length - 1).map(p => p.created_at);
+	const shortRange = data[data.length - 1].created_at - data[0].created_at <= 12 * 60 * 60 * 1000;
+	return data.filter((point, i) => {
+		if (shortRange && (i === 0 || i === data.length - 1)) return true;
+		const date = new Date(point.created_at);
+		return date.getMinutes() === 0 && (shortRange || date.getHours() % 2 === 0);
+	}).map(point => point.created_at);
 }
 
 const MIN_PERIOD_LOADING_MS = 500;
@@ -223,6 +234,7 @@ export function NetworkChart({
 
 	return (
 		<NetworkChartClient
+			historyScope={JSON.stringify([server_id, monitors.map(m => [m.monitor_id, m.monitor_name])])}
 			chartDataKey={chartDataKey}
 			chartConfig={initChartConfig}
 			chartData={transformedData}
@@ -238,6 +250,7 @@ export function NetworkChart({
 }
 
 export const NetworkChartClient = React.memo(function NetworkChart({
+	historyScope,
 	chartDataKey,
 	chartConfig,
 	chartData,
@@ -249,6 +262,7 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 	isLogin,
 	unavailable,
 }: {
+	historyScope?: string;
 	chartDataKey: string[];
 	chartConfig: ChartConfig;
 	chartData: ServerMonitorChart;
@@ -489,131 +503,68 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 		return elements;
 	}, [activeCharts, chartDataKey, getColorByIndex]);
 
-	const processedData = useMemo(() => {
-		// Special handling for single chart selection
-		let baseData = formattedData;
-		if (activeCharts.length === 1) {
-			const selectedChart = activeCharts[0];
-			baseData = (chartData[selectedChart] ?? []).map((item) => ({
-				created_at: item.created_at,
-				avg_delay: item.avg_delay,
-				packet_loss: item.packet_loss ?? 0,
-			}));
-		}
+	// All multi-line selections use the same time grid. Peak filtering is independent
+	// for each series, so selecting another line can reuse the full processed history.
+	const single = activeCharts.length === 1 ? activeCharts[0] : undefined;
+	const baseData = useMemo(() => single === undefined ? formattedData :
+		(chartData[single] ?? []).map(({ created_at, avg_delay, packet_loss }) =>
+			({ created_at, avg_delay, packet_loss: packet_loss ?? 0 })), [single, chartData, formattedData]);
 
-		if (!isPeakEnabled) {
-			return baseData;
-		}
-
+	const prepared = useMemo(() => {
+		if (!isPeakEnabled || !baseData.length) return { data: baseData };
 		let byChart = smoothingCache.get(formattedData);
 		if (!byChart) { byChart = new WeakMap(); smoothingCache.set(formattedData, byChart); }
-		let cached = byChart.get(chartData);
-		if (!cached) { cached = new Map(); byChart.set(chartData, cached); }
-		const cacheKey = JSON.stringify([activeCharts, chartDataKey]);
-		const previous = cached.get(cacheKey);
-		if (previous) return previous;
+		let cache = byChart.get(chartData);
+		if (!cache) { cache = new Map(); byChart.set(chartData, cache); }
+		const keys = single === undefined ? chartDataKey : ["avg_delay"];
+		const key = single === undefined ? JSON.stringify(["all", chartDataKey]) : JSON.stringify(["single", single]);
+		const data = cache.get(key);
+		if (data) return { data };
+		const results = cache;
+		function save(points: ResultItem[]) {
+			if (results.size >= 8) results.delete(results.keys().next().value!);
+			results.set(key, points);
+		}
+		if (baseData.length * keys.length <= 512) {
+			const points = smoothSmallHistory(baseData, keys);
+			save(points);
+			return { data: points };
+		}
+		return { keys, save };
+	}, [single, chartDataKey, baseData, chartData, formattedData, isPeakEnabled]);
 
-		// For peak cutting, use the base data
-		const data = baseData;
-
-		const windowSize = 11; // 增加窗口大小以获取更好的统计效果
-		const alpha = 0.3; // EWMA平滑因子
-
-		// 辅助函数：计算中位数
-		const getMedian = (arr: number[]) => {
-			const sorted = [...arr].sort((a, b) => a - b);
-			const mid = Math.floor(sorted.length / 2);
-			return sorted.length % 2
-				? sorted[mid]
-				: (sorted[mid - 1] + sorted[mid]) / 2;
-		};
-
-		// 辅助函数：异常值处理
-		const processValues = (values: number[]) => {
-			if (values.length === 0) return null;
-
-			const median = getMedian(values);
-			const deviations = values.map((v) => Math.abs(v - median));
-			const medianDeviation = getMedian(deviations) * 1.4826; // MAD估计器
-
-			// 使用中位数绝对偏差(MAD)进行异常值检测
-			const validValues = values.filter(
-				(v) =>
-					Math.abs(v - median) <= 3 * medianDeviation && // 更严格的异常值判定
-					v <= median * 3, // 限制最大值不超过中位数的3倍
-			);
-
-			if (validValues.length === 0) return median; // 如果没有有效值，返回中位数
-
-			// 计算EWMA
-			let ewma = validValues[0];
-			for (let i = 1; i < validValues.length; i++) {
-				ewma = alpha * validValues[i] + (1 - alpha) * ewma;
-			}
-
-			return ewma;
-		};
-
-		// 初始化EWMA历史值
-		const ewmaHistory: { [key: string]: number } = {};
-
-		const result = data.map((point, index) => {
-			if (index < windowSize - 1) return point;
-
-			const window = data.slice(index - windowSize + 1, index + 1);
-			const smoothed = { ...point } as ResultItem;
-
-			// Special handling for single chart selection
-			if (activeCharts.length === 1) {
-				// Process avg_delay for single chart
-				const values = window
-					.map((w) => w.avg_delay as number)
-					.filter((v) => v !== undefined && v !== null);
-
-				if (values.length > 0) {
-					const processed = processValues(values);
-					if (processed !== null) {
-						if (ewmaHistory.avg_delay === undefined) {
-							ewmaHistory.avg_delay = processed;
-						} else {
-							ewmaHistory.avg_delay =
-								alpha * processed + (1 - alpha) * ewmaHistory.avg_delay;
-						}
-						smoothed.avg_delay = ewmaHistory.avg_delay;
-					}
-				}
-			} else {
-				// Process all chart keys or just the selected ones
-				const keysToProcess =
-					activeCharts.length > 0 ? activeCharts : chartDataKey;
-
-				keysToProcess.forEach((key) => {
-					const values = window
-						.map((w) => w[key])
-						.filter((v) => v !== undefined && v !== null) as number[];
-
-					if (values.length > 0) {
-						const processed = processValues(values);
-						if (processed !== null) {
-							// Apply EWMA smoothing
-							if (ewmaHistory[key] === undefined) {
-								ewmaHistory[key] = processed;
-							} else {
-								ewmaHistory[key] =
-									alpha * processed + (1 - alpha) * ewmaHistory[key];
-							}
-							smoothed[key] = ewmaHistory[key];
-						}
-					}
-				});
-			}
-
-			return smoothed;
+	const [completed, setCompleted] = React.useState<{ source: typeof prepared; data: ResultItem[] } | null>(null);
+	React.useEffect(() => {
+		const { keys, save } = prepared;
+		if (!keys || !save) return;
+		return startPeakTask(baseData, keys, points => {
+			save(points);
+			setCompleted({ source: prepared, data: points });
 		});
-		if (cached.size >= 8) cached.delete(cached.keys().next().value!);
-		cached.set(cacheKey, result);
-		return result;
-	}, [isPeakEnabled, activeCharts, formattedData, chartData, chartDataKey]);
+	}, [prepared, baseData]);
+
+	const data = prepared.data ?? (completed?.source === prepared ? completed.data : undefined);
+	const ticks = useMemo(() => data ? timeTicks(data) : [], [data]);
+	const scope = historyScope ?? formattedData;
+	const readyPlot = useMemo(() => data && ({
+		scope, period, isLogin, data, ticks, single: single !== undefined,
+		series: chartElements,
+		config: single === undefined ? chartConfig : {
+			...chartConfig, avg_delay: { label: chartConfig.avg_delay?.label, color: getColorByIndex(single) },
+		},
+	}), [data, ticks, single, chartElements, chartConfig, getColorByIndex, scope, period, isLogin]);
+
+	// Keep the last committed axes, series and values together while a new view of
+	// this history is being prepared. A change in server, visible services, period or
+	// authentication invalidates the retained view.
+	const previousPlot = React.useRef<typeof readyPlot>(undefined);
+	React.useLayoutEffect(() => {
+		if (unavailable) previousPlot.current = undefined;
+		else if (readyPlot) previousPlot.current = readyPlot;
+	}, [readyPlot, unavailable]);
+	const previous = previousPlot.current;
+	const plot = readyPlot ?? (previous?.scope === scope && previous.period === period &&
+		previous.isLogin === isLogin ? previous : undefined);
 
 	return (
 		<div className="flex flex-col gap-3">
@@ -721,8 +672,9 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 								{t("monitor.clearSelections", "Clear")} ({activeCharts.length})
 							</button>
 						)}
-						<ChartContainer ref={chartAnchor}
-							config={activeCharts.length === 1 ? {...chartConfig, avg_delay: {label: chartConfig.avg_delay?.label, color: getColorByIndex(activeCharts[0])}} : chartConfig}
+						{!plot ? <div className="h-105 sm:h-62.5 w-full"><DetailSectionLoading /></div> :
+      <ChartContainer deferMount ref={chartAnchor}
+							config={plot.config}
 							className={cn(
 								"aspect-auto h-105 sm:h-62.5 w-full transition-opacity",
 								showPeriodLoading && "opacity-60",
@@ -730,10 +682,10 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 						>
 							<ComposedChart
 								accessibilityLayer
-								data={processedData}
+								data={plot.data}
 								margin={{ left: 12, right: 12 }}
 							>
-								<CartesianGrid vertical={false} />
+								<CartesianGrid vertical={false} verticalCoordinatesGenerator={noVerticalGridLines} />
 								<XAxis
 									dataKey="created_at"
 									tickLine={true}
@@ -741,34 +693,7 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 									axisLine={false}
 									tickMargin={8}
 									minTickGap={80}
-									ticks={processedData
-										.filter((item, index, array) => {
-											if (array.length < 6) {
-												return index === 0 || index === array.length - 1;
-											}
-
-											// 计算数据的总时间跨度（毫秒）
-											const timeSpan =
-												array[array.length - 1].created_at -
-												array[0].created_at;
-											const hours = timeSpan / (1000 * 60 * 60);
-
-											// 根据时间跨度调整显示间隔
-											if (hours <= 12) {
-												// 12小时内，每60分钟显示一个刻度
-												return (
-													index === 0 ||
-													index === array.length - 1 ||
-													new Date(item.created_at).getMinutes() % 60 === 0
-												);
-											}
-											// 超过12小时，每2小时显示一个刻度
-											const date = new Date(item.created_at);
-											return (
-												date.getMinutes() === 0 && date.getHours() % 2 === 0
-											);
-										})
-										.map((item) => item.created_at)}
+									ticks={plot.ticks}
 									tickFormatter={(value) => {
 										const date = new Date(value);
 										const minutes = date.getMinutes();
@@ -785,7 +710,7 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 									minTickGap={20}
 									tickFormatter={(value) => `${value}ms`}
 								/>
-								{activeCharts.length === 1 && (
+								{plot.single && (
 									<YAxis
 										yAxisId="packet-loss"
 										orientation="right"
@@ -835,12 +760,12 @@ export const NetworkChartClient = React.memo(function NetworkChart({
 										/>
 									}
 								/>
-								{activeCharts.length !== 1 && (
+								{!plot.single && (
 									<ChartLegend content={<ChartLegendContent className="nz-network-legend scrollbar-hidden" />} />
 								)}
-								{chartElements}
+								{plot.series}
 							</ComposedChart>
-						</ChartContainer>
+						</ChartContainer>}
 						{showPeriodLoading && (
 							<div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-md backdrop-blur-[1px]">
 								<div className="flex size-9 items-center justify-center">

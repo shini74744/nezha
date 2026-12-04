@@ -2,7 +2,7 @@ import {Suspense,useEffect,useState} from "react";
 import {act,fireEvent,render,screen,waitFor} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {describe,it,expect,vi} from "vitest";
-import DetailPanel from "@/components/DetailPanel";
+import DetailPanel, { VisitedChartPanel } from "@/components/DetailPanel";
 import TabSwitch from "@/components/TabSwitch";
 
 describe("responsive detail panes",()=>{
@@ -51,17 +51,27 @@ describe("responsive detail panes",()=>{
  });
 });
 
-it("cancels a queued pane before its first frame and keeps the latest node", async () => {
- vi.useFakeTimers();
- const mounted = vi.fn();
- function Pane({name}:{name:string}){useEffect(()=>{mounted(name)},[name]);return <p>{name}</p>}
- const view=render(<DetailPanel key="old"><Pane name="old"/></DetailPanel>);
- expect(screen.queryByText("old")).toBeNull();
- view.rerender(<DetailPanel key="new"><Pane name="new"/></DetailPanel>);
- try {
-  await act(async()=>{vi.advanceTimersByTime(17)});
-  await act(async()=>{vi.advanceTimersByTime(1)});
-  expect(screen.getByText("new")).toBeVisible();
-  expect(mounted.mock.calls).toEqual([["new"]]);
- } finally {view.unmount();vi.runAllTimers();vi.useRealTimers()}
+it("shows a ready pane in the first commit and retains only visited charts with their latest inputs", () => {
+ const subscribe = vi.fn(), stop = vi.fn();
+ function Chart({value}:{value:number}) {
+  useEffect(()=>{subscribe();return stop},[]);
+  return <svg data-testid="plot"><text>{value}</text></svg>;
+ }
+ const view = (active:boolean,value:number,scope="guest") => <VisitedChartPanel key={scope} active={active}><Chart value={value}/></VisitedChartPanel>;
+ const root=render(view(false,10));
+ expect(screen.queryByTestId("plot")).toBeNull();
+ root.rerender(view(true,20));
+ const plot=screen.getByTestId("plot");
+ expect(plot).toBeVisible();
+ expect(root.container.querySelector("[data-detail-section-loading]")).toBeNull();
+ root.rerender(view(false,20));
+ expect(plot).not.toBeVisible();
+ expect(stop).toHaveBeenCalledTimes(1);
+ root.rerender(view(true,35));
+ expect(screen.getByTestId("plot")).toBe(plot);
+ expect(plot).toHaveTextContent("35");
+ expect(subscribe).toHaveBeenCalledTimes(2);
+ root.rerender(view(true,42,"new-node-or-viewer"));
+ expect(screen.getByTestId("plot")).not.toBe(plot);
+ root.unmount();
 });

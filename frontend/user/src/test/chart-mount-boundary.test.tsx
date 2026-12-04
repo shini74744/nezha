@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { StrictMode, useEffect } from "react";
+import { holdDetailCharts } from "@/lib/detail-chart-queue";
 import ChartMountBoundary from "@/components/ChartMountBoundary";
 
 afterEach(() => { cleanup(); vi.runAllTimers(); vi.useRealTimers(); });
@@ -40,4 +41,45 @@ it("does not deadlock later mounts after leaving during initialization", async (
  render(<ChartMountBoundary><span>returned</span></ChartMountBoundary>);
  await frame();
  expect(screen.getByText("returned")).toBeVisible();
+});
+
+it("keeps a pending plot off the main thread during a back press and resumes a cancelled press", async () => {
+ vi.useFakeTimers();
+ const view = render(<ChartMountBoundary><span>plot</span></ChartMountBoundary>);
+ const release = holdDetailCharts();
+ await frame();
+ expect(screen.queryByText("plot")).toBeNull();
+ release(); release();
+ await frame();
+ expect(screen.getByText("plot")).toBeVisible();
+ view.unmount();
+});
+
+it("draws an offscreen plot as it approaches the viewport and ignores late observer notifications on return", async () => {
+ vi.useFakeTimers();
+ const observe = vi.fn(), disconnect = vi.fn();
+ let notify: () => void = () => {};
+ vi.stubGlobal("IntersectionObserver", class {
+  observe = observe;
+  disconnect = disconnect;
+  constructor(callback: (entries: {isIntersecting: boolean}[]) => void) {
+   notify = () => callback([{isIntersecting: true}]);
+  }
+ });
+ const bounds = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({
+  top: 3000, bottom: 3300, left: 0, right: 400, x: 0, y: 3000, height: 300, width: 400, toJSON() {}
+ }));
+ try {
+  const view = render(<ChartMountBoundary><span>leaving plot</span></ChartMountBoundary>);
+  await frame();
+  expect(screen.queryByText("leaving plot")).toBeNull();
+  expect(observe).toHaveBeenCalledOnce();
+  const oldNotify = notify;
+  view.unmount();
+  oldNotify();
+  render(<ChartMountBoundary><span>next plot</span></ChartMountBoundary>);
+  notify();
+  await frame();
+  expect(screen.getByText("next plot")).toBeVisible();
+ } finally { bounds.mockRestore(); vi.unstubAllGlobals(); }
 });

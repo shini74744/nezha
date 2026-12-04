@@ -1,3 +1,4 @@
+import DetailSectionLoading from "./loading/DetailSectionLoading";
 import { SessionError } from "./SessionError";
 import { useLoginUser } from "@/hooks/use-login-user";
 import { formatDetectionTime } from "@/lib/detection-time";
@@ -128,6 +129,7 @@ function ServerNetworkInsight({
 	const names = [...new Set(mediaResults.map((r) => r.id))];
 	const title = kind === "bgp" ? "BGP 路由拓扑" : "流媒体解锁";
  if (member.session === "unknown" && member.isError) return <SessionError retry={() => { void member.refetch(); }} />;
+	if (query.isPending) return <DetailSectionLoading />;
 	return (
 		<section
 			className="rounded-2xl border bg-card/80 backdrop-blur-sm p-4 sm:p-5 text-card-foreground min-w-0"
@@ -232,13 +234,6 @@ function ServerNetworkInsight({
 						刷新
 					</button>
 				</p>
-			)}
-			{query.isPending && (
-				<div
-					role="status"
-					className="h-28 rounded-xl bg-muted/40 animate-pulse"
-					aria-label="正在加载结果"
-				/>
 			)}
 			{data && kind === "bgp" && (
 				<>

@@ -28,7 +28,7 @@ import { Separator } from "@/components/ui/separator";
 import ServerDetailOverview from "@/components/ServerDetailOverview";
 import { PeriodSelector } from "@/components/ServerDetailChart";
 import TabSwitch from "@/components/TabSwitch";
-import DetailPanel from "@/components/DetailPanel";
+import DetailPanel, { VisitedChartPanel } from "@/components/DetailPanel";
 import { useStableDetailViewport } from "@/hooks/use-stable-detail-viewport";
 import ServerConnectivity from "@/components/ServerConnectivity";
 import ServerNetworkSection from "@/components/ServerNetworkSection";
@@ -76,6 +76,7 @@ export function OfflineServerDetail({server,now,initialTab="Detail",onTabIntent}
  const selectTab=(next:string)=>{if(next===tab){if(next==="Connectivity"){preserveScroll();networkCard.toggle()}return;}preserveScroll();setTab(next)};
  const member = useLoginUser();
  const viewer=member.viewer;
+ const chartScope=JSON.stringify([server.id,member.session,viewer,member.isAdmin]);
  const query=useQuery({
   queryKey:["server-last-report",server.id,viewer],
   enabled:member.session!=="unknown",
@@ -103,19 +104,21 @@ export function OfflineServerDetail({server,now,initialTab="Detail",onTabIntent}
    <Separator className="flex-1"/><div className="flex justify-center w-full max-w-sm"><TabSwitch labels={{Connectivity:networkCard.label}} tabs={tabs} currentTab={tab} setCurrentTab={selectTab} onTabIntent={onTabIntent}/></div><Separator className="flex-1"/>
   </section>
   <div ref={viewportRef} data-detail-viewport className={`detail-viewport flex flex-col gap-4 min-w-0${tab === "Connectivity" ? " -mt-6" : ""}`}>
-  {tab!=="Network" && <DetailPanel key={server.id + ":" + tab}>
-  {tab==="Detail" ? onlineView ? <OnlineHistoryPanel serverId={String(server.id)} offline onRealtime={()=>{setOnlineView(false);setPeriod("last")}}/> : <section>
+  <VisitedChartPanel key={chartScope+":detail"} active={tab==="Detail"}>
+  {onlineView ? <OnlineHistoryPanel serverId={String(server.id)} offline onRealtime={()=>{setOnlineView(false);setPeriod("last")}}/> : <section>
     <PeriodSelector onOnline={()=>setOnlineView(true)} selectedPeriod={activePeriod==="last"?"realtime":activePeriod} onPeriodChange={p=>setPeriod(p==="realtime"?"last":p)} isLogin={!!viewer} isTsdbEnabled={!!report?.tsdb_enabled} offline/>
     {(report?.tsdb_enabled||saved) && <><p className="text-xs text-muted-foreground mb-3">{saved?"离线前最后 1 分钟的记录，非实时数据。":"历史主机信息不完整，服务器重新上线后更新。"}</p>
     <div className="grid md:grid-cols-2 lg:grid-cols-3 grid-cols-1 gap-3 server-charts"><IsolatedChildren resetKey={server.id+":"+activePeriod}>
      {chartGroups.map(group=><OfflineMetricCard key={group.keys[0]} group={group} report={report!} period={activePeriod} now={now}/>)}</IsolatedChildren>
     </div></>}
-   </section>:null}
+   </section>}
+  </VisitedChartPanel>
+  {tab!=="Detail" && tab!=="Network" && <DetailPanel key={server.id+":"+tab}>
   {(tab==="BGP"||tab==="Streaming")&&<Suspense fallback={<p role="status">正在加载…</p>}><ServerNetworkInsight key={server.id+tab} serverId={server.id} kind={tab==="BGP"?"bgp":"streaming"}/></Suspense>}
   {tab==="ReturnRoute"&&<ServerReturnRoute key={server.id} serverId={server.id}/>}
   {tab==="Connectivity" && (networkCard.view==="latency"?<ServerLatency key={server.id} serverId={server.id}/>:<ServerConnectivity key={server.id} serverId={server.id} countryCode={server.country_code || saved?.country_code} localOnly={!!server.connectivity_disabled && !!server.connectivity_local_only}/>)}
   </DetailPanel>}
-  {(tab==="Network"||(tab==="Detail"&&combinedNetwork)) && <DetailPanel key={server.id+":network"}><ServerNetworkSection server_id={server.id} standalone={tab==="Network"}/></DetailPanel>}
+  <VisitedChartPanel key={chartScope+":network:"+combinedNetwork} active={tab==="Network"||(tab==="Detail"&&combinedNetwork)}><ServerNetworkSection server_id={server.id} standalone={!combinedNetwork}/></VisitedChartPanel>
   </div>
  </div>;
 }

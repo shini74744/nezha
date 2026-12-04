@@ -76,7 +76,7 @@ describe("node connectivity", () => {
 		);
 		const view = mount();
 		expect(screen.getByRole("status")).toHaveTextContent(
-			"connectivity.loading",
+			"serverDetail.loading",
 		);
 		expect(
 			view.container.querySelector("[data-connectivity-controls]"),
@@ -84,7 +84,7 @@ describe("node connectivity", () => {
 		expect(screen.queryByText("connectivity.title")).not.toBeInTheDocument();
 		resolve(data({ can_run: false }));
 		expect(await screen.findByText("Google")).toBeVisible();
-		expect(screen.queryByText("connectivity.loading")).not.toBeInTheDocument();
+		expect(screen.queryByText("serverDetail.loading")).not.toBeInTheDocument();
 	});
 	it("visitors can recover a cache read failure without triggering detection", async () => {
 		api.fetchConnectivity.mockRejectedValue(new Error("read failed"));

@@ -1,4 +1,5 @@
-import {memo, useEffect, useState, type CSSProperties} from "react";
+import {useHomeCardLive} from "@/context/home-list-active";
+import {createContext, useContext, type ReactNode, useMemo, memo, useEffect, useState, type CSSProperties} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {useFeature} from "./context";
 import "./traffic.css";
@@ -61,10 +62,9 @@ export const TrafficRow = memo(function TrafficRow({serverId,stat,interval}:{ser
   </div>
  </div>;
 });
-export const NativeTraffic = memo(function NativeTraffic({serverId,scopeKey=""}:{serverId:number;scopeKey?:string}) {
- const f=useFeature("traffic");
- const {data,refetch}=useQuery({
-  queryKey:["plan-traffic"],enabled:f.enabled,
+function useTrafficQuery(enabled:boolean) {
+ return useQuery({
+  queryKey:["plan-traffic"],enabled,
   queryFn:async()=>{
    const r=await fetch("/api/v1/server-traffic?scope=home");
    if(!r.ok)throw Error("Traffic unavailable");
@@ -73,12 +73,41 @@ export const NativeTraffic = memo(function NativeTraffic({serverId,scopeKey=""}:
    return (body.data??{}) as Record<string,Traffic>;
   },refetchInterval:30000,retry:1
  });
+}
+type TrafficData = Pick<ReturnType<typeof useTrafficQuery>, "data" | "refetch" | "isLoading">;
+const HomeTraffic = createContext<TrafficData | null>(null);
+export function HomeTrafficProvider({enabled,children}:{enabled:boolean;children:ReactNode}) {
+ const feature=useFeature("traffic");
+ const {data,refetch,isLoading}=useTrafficQuery(feature.enabled && enabled);
+ const value=useMemo(()=>({data,refetch,isLoading}),[data,refetch,isLoading]);
+ return <HomeTraffic.Provider value={value}>{children}</HomeTraffic.Provider>;
+}
+type TrafficProps = {serverId:number;scopeKey?:string};
+export const NativeTraffic = memo(function NativeTraffic(props:TrafficProps) {
+ const shared=useContext(HomeTraffic);
+ return shared ? <NativeTrafficValue {...props} query={shared}/> : <StandaloneTraffic {...props}/>;
+});
+function StandaloneTraffic(props:TrafficProps) {
+ const feature=useFeature("traffic");
+ const query=useTrafficQuery(feature.enabled);
+ return <NativeTrafficValue {...props} query={query}/>;
+}
+function NativeTrafficValue({serverId,scopeKey="",query}:{query:TrafficData} & TrafficProps) {
+ const f=useFeature("traffic");
+ const {data,refetch}=query;
+ const active=useHomeCardLive();
  const stale=!!data?.[String(serverId)] && (data[String(serverId)].scope_key??"")!==scopeKey;
  useEffect(()=>{if(stale)void refetch();},[scopeKey,stale,refetch]);
- if(!f.enabled||!data)return null;
+ if (!f.enabled) return null;
+ if (!data) {
+  // Reserve the same label line and track as the live row on the first fetch.
+  return query.isLoading ? <div className="nz-traffic invisible" aria-hidden="true" data-traffic-pending>
+   <div className="nz-traffic-labels">&#160;</div><div className="nz-traffic-track" />
+  </div> : null;
+ }
  if(stale)return <div className="text-xs opacity-70">正在更新流量</div>;
  const stat=data[String(serverId)];
  if(stat?.error)return <div className="text-xs opacity-70" title={stat.error}>{stat.error.startsWith("所选网卡") ? stat.error : "套餐流量设置需检查"}</div>;
  if(!stat||stat.max<0||!Number.isFinite(stat.max)||!Number.isFinite(stat.used))return null;
- return <TrafficRow key={serverId+":"+stat.from} serverId={serverId} stat={stat} interval={f.toggleInterval}/>;
-});
+ return <TrafficRow key={serverId+":"+stat.from} serverId={serverId} stat={stat} interval={active?f.toggleInterval:0}/>;
+}

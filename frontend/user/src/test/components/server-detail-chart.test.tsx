@@ -236,6 +236,23 @@ describe("ServerDetailChart", () => {
 		detailChartMocks.fetchSetting.mockResolvedValue(settingResponse());
 	});
 
+	it("renders every buffered memory, process and connection sample from the current node", () => {
+		const frame = (ts: number, n: number, id = 7) => websocketPayload(createServer({
+			id, host: { mem_total: 100, swap_total: 100 },
+			state: { mem_used: n, swap_used: n, process_count: n, tcp_conn_count: n, udp_conn_count: n },
+		}), ts);
+		detailChartMocks.messageHistory = [frame(4000, 90, 8), frame(3000, 20), frame(2000, 20), frame(1000, 12)];
+		detailChartMocks.lastData = frame(3000, 50);
+		const { container } = renderWithQuery(<ServerDetailChart server_id="7" />);
+		const charts = [...container.querySelectorAll("[data-values]")].map(el => JSON.parse(el.getAttribute("data-values")!));
+		for (const key of ["mem", "swap", "process", "tcp", "udp"]) {
+			const rows = charts.find(points => points.length && key in points[0]);
+			expect(rows.map((row: Record<string, number | string>) => [row.timeStamp, row[key]])).toEqual([
+				["1000", 12], ["2000", 20], ["3000", 50],
+			]);
+		}
+	});
+
 	it("shows a single status until websocket data arrives", () => {
 		detailChartMocks.connected = false;
 

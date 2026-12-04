@@ -125,14 +125,26 @@ describe("ServerDetail", () => {
 		);
 
 		expect(screen.getByTestId("detail-overview")).toHaveTextContent("7");
-		expect(await screen.findByTestId("detail-chart")).toHaveTextContent("7");
+		const detail = await screen.findByTestId("detail-chart");
+		expect(detail).toBeVisible();
+		expect(detail).toHaveTextContent("7");
 		expect(screen.queryByTestId("network-chart")).not.toBeInTheDocument();
 
 		await user.click(screen.getByRole("button", { name: "Network" }));
-		expect(await screen.findByTestId("network-chart")).toHaveTextContent(
-			"7:true",
-		);
-		expect(screen.queryByTestId("detail-chart")).not.toBeInTheDocument();
+		const network = await screen.findByTestId("network-chart");
+		expect(network).toBeVisible();
+		expect(network).toHaveTextContent("7:true");
+		expect(detail).not.toBeVisible();
+
+		await user.click(screen.getByRole("button", { name: "Detail" }));
+		expect(screen.getByTestId("detail-chart")).toBe(detail);
+		expect(detail).toBeVisible();
+		expect(network).not.toBeVisible();
+
+		await user.click(screen.getByRole("button", { name: "Network" }));
+		expect(screen.getByTestId("network-chart")).toBe(network);
+		expect(network).toBeVisible();
+		expect(detail).not.toBeVisible();
 	});
 
 	it("merges network below details and hides the separate network tab", async () => {
