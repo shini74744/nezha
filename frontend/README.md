@@ -16,7 +16,15 @@ The four base cards and the enabled resource cards appear as soon as their data 
 
 The default dashboard uses a single connection message on first load. Detail charts show a loading message while preparing. The scrollable network legend supports a mouse wheel and touch. Hover over the price, remaining days, or expiry bar to view the estimated remaining value when available.
 
-Sorting updates the retained server list immediately. Returning from a detail view restores the list position. Detail charts use the newest received samples when revisited. The admin provider picker supports scrolling on short screens.
+## 详情页切换与实时数据
+
+在同一台服务器的详情页内切换标签，再回到已打开的资源图表时，会沿用该图表和已选时段。首次准备图表时显示「正在加载」。此时也可以点击服务器名称旁的返回箭头，回到首页原来的滚动位置。
+
+实时图表使用浏览器已收到的最新上报。例如离开标签时 CPU 为 20%，期间浏览器收到了 50% 的上报，回到实时视图时就会显示 50%。若连接已中断，下一次上报到达后才有新的数值可显示。
+
+内存、进程和连接数的实时曲线会按时间排列最近收到的最多 30 个采样，同一时间戳只保留一个点。查看更早的趋势，可在已启用历史存储且账号有权限时选择「1 天」「7 天」或「30 天」。
+
+在网络延迟图上方点击服务名称，可单独查看该服务的延迟和丢包率。再选择其他服务即可对比多条延迟曲线。再次点击一个服务可取消选择，清空选择后显示全部服务。
 
 ## Browser regressions
 From `frontend/admin`, install Chromium with `npx playwright install chromium`.
