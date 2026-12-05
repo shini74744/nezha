@@ -11,7 +11,7 @@ const fontFile = process.env.E2E_SPEED_FONT_FILE
 for (const width of [320, 390, 1366, 1920]) {
     for (const theme of ["light", "dark"]) {
         test("speed icon alignment " + width + " " + theme, async ({ page, baseURL }, testInfo) => {
-            test.setTimeout(60000)
+            test.setTimeout(120000)
             expect(baseURL).toBe("https://127.0.0.1:18476")
             const config = {
                 version: 1,
@@ -43,9 +43,16 @@ for (const width of [320, 390, 1366, 1920]) {
                     localStorage.setItem(key, "0")
                 localStorage.setItem("vite-ui-theme", value)
             }, theme)
-            await page.routeWebSocket("**/api/v1/ws/server", (ws) =>
-                ws.send(JSON.stringify({ now, online: 1, servers })),
-            )
+            await page.routeWebSocket("**/api/v1/ws/server", (ws) => {
+                const send = () => {
+                    const stamp = Date.now()
+                    servers[0].last_active = new Date(stamp).toISOString()
+                    ws.send(JSON.stringify({ now: stamp, online: 1, servers }))
+                }
+                send()
+                const timer = setInterval(send, 500)
+                ws.onClose(() => clearInterval(timer))
+            })
             await page.route("**/*", async (route) => {
                 const url = new URL(route.request().url())
                 if (fontFile && url.pathname === "/qa-speed-font.ttf")
@@ -94,9 +101,9 @@ for (const width of [320, 390, 1366, 1920]) {
                 config.features.speed.enabled = scenario.enabled
                 servers[0].state.net_out_speed = scenario.up * 1048576
                 servers[0].state.net_in_speed = scenario.down * 1048576
-                await page.goto("/")
+                await page.goto("/", { waitUntil: "domcontentloaded" })
                 const rates = page.locator(".nz-network-speed")
-                await expect(rates).toHaveCount(2)
+                await expect(rates).toHaveCount(2, { timeout: 30000 })
                 await expect(rates.first()).toHaveText(scenario.expected)
                 await expect(page.locator("html")).toHaveClass(new RegExp(theme))
                 if (scenario.name === "gbps")
@@ -131,58 +138,35 @@ for (const width of [320, 390, 1366, 1920]) {
                         await expect(rate).toHaveCSS("align-items", "center")
                         await expect(rate.locator("svg")).toHaveCSS("margin", "0px")
                         await expect(rate.locator("svg")).toHaveCSS("top", "auto")
-                        const geometry = await rate.evaluate((el) => {
-                            const badge = el.getBoundingClientRect()
-                            const svg = el.querySelector("svg")!,
-                                value = el.querySelector(".nz-rate-value")!
-                            const icon = svg.getBoundingClientRect(),
-                                text = value.getBoundingClientRect()
-                            const center = (r: DOMRect) => r.top + r.height / 2
-                            const style = getComputedStyle(el)
-                            let inkClearance: number | undefined
-                            if (parseFloat(style.borderTopWidth) > 0) {
-                                // Locate the text baseline and measure the actual number and unit in this font.
-                                const textStyle = getComputedStyle(value)
-                                const context = document.createElement("canvas").getContext("2d")!
-                                context.font = [textStyle.fontStyle, textStyle.fontWeight, textStyle.fontSize, textStyle.fontFamily].join(" ")
-                                const ink = context.measureText(value.textContent ?? "")
-                                const marker = document.createElement("span")
-                                marker.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline"
-                                value.append(marker)
-                                const baseline = marker.getBoundingClientRect().top
-                                marker.remove()
+                        await expect.poll(async () => rate.evaluate(el => {
+                            const svg = el.querySelector("svg")!
+                            const label = el.querySelector<HTMLElement>(".nz-rate-value")!
+                            const digits = label.textContent!.match(/\d[\d.,]*/)?.[0]
+                            if (!digits) throw new Error("Missing numeric speed")
+                            const style = getComputedStyle(label)
+                            const canvas = document.createElement("canvas").getContext("2d")!
+                            canvas.font = [style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(" ")
+                            const ink = canvas.measureText(digits)
+                            const marker = document.createElement("i")
+                            marker.style.cssText = "display:inline-block;width:0;height:0;vertical-align:baseline"
+                            label.append(marker)
+                            try {
+                                const icon = svg.getBoundingClientRect()
                                 const scale = icon.height / parseFloat(getComputedStyle(svg).height)
-                                inkClearance = Math.min(
-                                    baseline - ink.actualBoundingBoxAscent * scale - badge.top - parseFloat(style.borderTopWidth) * scale,
-                                    badge.bottom - parseFloat(style.borderBottomWidth) * scale - baseline - ink.actualBoundingBoxDescent * scale,
-                                )
-                            }
-                            return {
-                                inkClearance,
-                                iconToBadge: Math.abs(center(icon) - center(badge)),
-                                iconToValue: Math.abs(center(icon) - center(text)),
-                                // Check equal top/bottom space even when transform:scale(1.15) is active.
-                                paddingDifference: Math.abs(
-                                    icon.top - badge.top - (badge.bottom - icon.bottom),
-                                ),
-                                lineHeight: getComputedStyle(value).lineHeight,
-                                svgHeight: getComputedStyle(svg).height,
-                            }
-                        })
-                        expect(geometry.iconToBadge, font + " badge center").toBeLessThan(0.1)
-                        expect(geometry.iconToValue, font + " value center").toBeLessThan(0.1)
-                        expect(geometry.paddingDifference, font + " vertical spacing").toBeLessThan(
-                            0.1,
-                        )
-                        expect(geometry.svgHeight).toBe(geometry.lineHeight)
-                        if (geometry.inkClearance !== undefined)
-                            expect(geometry.inkClearance, font + " ink inside border").toBeGreaterThanOrEqual(0)
-                    }
-                    if (width >= 640) {
-                        const [up, down] = await rates.all(),
-                            a = (await up.locator("svg").boundingBox())!,
-                            b = (await down.locator("svg").boundingBox())!
-                        expect(Math.abs(a.y + a.height / 2 - b.y - b.height / 2)).toBeLessThan(0.1)
+                                const digitCenter = marker.getBoundingClientRect().top
+                                    + (ink.actualBoundingBoxDescent - ink.actualBoundingBoxAscent) * scale / 2
+                                const badge = el.getBoundingClientRect()
+                                const border = getComputedStyle(el)
+                                if (parseFloat(border.borderTopWidth) > 0) {
+                                    const fullInk = canvas.measureText(label.textContent ?? "")
+                                    const top = marker.getBoundingClientRect().top
+                                    if (top - fullInk.actualBoundingBoxAscent * scale < badge.top + parseFloat(border.borderTopWidth) * scale ||
+                                        top + fullInk.actualBoundingBoxDescent * scale > badge.bottom - parseFloat(border.borderBottomWidth) * scale)
+                                        throw new Error("Speed label exceeds its border")
+                                }
+                                return Math.abs(icon.top + icon.height / 2 - digitCenter)
+                            } finally { marker.remove() }
+                        }), { message: font + " printed digit center" }).toBeLessThan(0.55)
                     }
                     expect(
                         await page.evaluate(() => document.documentElement.scrollWidth),

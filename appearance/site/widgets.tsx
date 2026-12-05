@@ -3,7 +3,6 @@ import { Server } from "lucide-react";
 import { GitHubIcon } from "@/components/Icon";
 import {
 	useEffect,
-	useRef,
 	useState,
 	type ReactNode,
 	type CSSProperties,
@@ -16,6 +15,7 @@ import "./rate.css";
 import { speedColor } from "./speed-color";
 import { RateTrace } from "./RateTrace";
 import { speedEffect } from "./speed-effect";
+import { useRateIconAlignment } from "./use-rate-icon-alignment";
 type TickListener = (now: number) => void;
 type Clock = { listeners: Set<TickListener>; timer: ReturnType<typeof setInterval> };
 const clocks = new Map<number, Clock>();
@@ -141,15 +141,15 @@ function syncBlinkRate(element: HTMLElement, level: number) {
 	if (blink && blinkRates[level]) blink.updatePlaybackRate?.(blinkRates[level]);
 }
 
-function OverviewRateValue({value, level}: {value: string; level: number}) {
-	const label = useRef<HTMLSpanElement>(null);
+function OverviewRateValue({value, level, icon}: {value: ReactNode; level: number; icon?: ReactNode}) {
+	const label = useRateIconAlignment(value);
 	useEffect(() => {
 		if (label.current && level >= 2) syncBlinkRate(label.current, level);
 	}, [level]);
-	return <span ref={label} className="nz-rate-value" data-blink-tier={level}
+	return <>{icon && <span aria-hidden="true" className="nz-rate-icon-slot">{icon}</span>}<span ref={label} className="nz-rate-value" data-blink-tier={level}
 		onAnimationStart={event => {
 			if (event.animationName === "nz-rate-blink") syncBlinkRate(event.currentTarget, level);
-		}}>{value}</span>;
+		}}>{value}<span className="nz-rate-baseline" aria-hidden="true" /></span></>;
 }
 
 export function formatSpeed(bytes: number, bits: boolean, overview = false) {
@@ -185,8 +185,9 @@ export function NativeSpeed({
   : {...shared,enabled:shared.enabled && shared.cardEnabled};
 	if (!f.enabled || (!f.bits && !f.color && !f.animation)) {
 		const value = fallback ?? formatSpeed(bytes, false);
-        if (import.meta.env.VITE_THEME_VARIANT === "paper") return <span data-native-speed={direction} className={overview ? "nz-network-speed" : undefined}>{icon}<span className="nz-rate-value">{value}</span></span>;
-		return overview ? <span className="nz-network-speed">{icon}<span className="nz-rate-value">{value}</span></span> : <>{icon}{value}</>;
+		const paper = import.meta.env.VITE_THEME_VARIANT === "paper";
+		if (overview) return <span data-native-speed={paper ? direction : undefined} className="nz-network-speed"><OverviewRateValue icon={icon} value={value} level={0} /></span>;
+		return paper ? <span data-native-speed={direction}>{icon}<span className="nz-rate-value">{value}</span></span> : <>{icon}{value}</>;
 	}
 	const color = speedColor(bytes, direction, overview);
 	const {level, className: effect} = speedEffect(bytes, direction, overview);
@@ -204,7 +205,7 @@ export function NativeSpeed({
       ].filter(Boolean).join(" ") || undefined}
 			style={f.color ? { color } : undefined}
 		>
-			{icon}{overview ? <OverviewRateValue value={value} level={f.animation ? level : 0} /> : <span>{value}</span>}
+			{overview ? <OverviewRateValue icon={icon} value={value} level={f.animation ? level : 0} /> : <>{icon}<span>{value}</span></>}
 		</span>
 		{overview && f.animation &&
 			<RateTrace level={level} direction={direction} color={f.color} />}

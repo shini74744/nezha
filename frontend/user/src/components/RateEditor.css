@@ -279,7 +279,6 @@
 }
 
 [data-re-totals] > [data-network-direction],
-[data-re-rates] .nz-network-speed > svg,
-[data-re-rates] .nz-network-speed > .nz-rate-value {
+[data-re-rates] .nz-network-speed {
   transform-origin: left center;
 }

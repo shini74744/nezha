@@ -24,7 +24,8 @@
 .nz-overview-speed-5-dl:not([data-color="false"]) { color:blue !important; }
 
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  :is(.nz-overview-speed-2, .nz-overview-speed-2-dl) > svg {
+  :is(.nz-overview-speed-2, .nz-overview-speed-2-dl) > svg,
+  :is(.nz-overview-speed-2, .nz-overview-speed-2-dl) .nz-rate-icon-slot > svg {
     animation: nz-arrow-breathe 2.4s ease-in-out infinite;
   }
 
@@ -37,7 +38,7 @@
     position: absolute;
     pointer-events: none;
     inset-inline-start: var(--nz-wave-inset, 0px);
-    top: 50%;
+    top: calc(50% + var(--nz-icon-offset, 0px));
     width: 1em;
     height: 1em;
     border-radius: 50%;
@@ -115,14 +116,19 @@
       }
 
 /* Legacy overview styling applies to the whole icon + number, not only text. */
-/* Center both children in the badge, including its scaled/high-rate state.
-   Baseline alignment plus an icon offset shifts the circle down with custom
-   fonts; equal line boxes need no direction-specific or font-specific nudge. */
+/* The slot reserves icon space. Its painted center follows the numeral ink. */
 .nz-network-speed {
  display:inline-flex; align-items:center; gap:2px; line-height:1; white-space:nowrap;
 }
-.nz-network-speed > svg {
- display:block; flex:none; width:1em; height:1em; margin:0;
+.nz-rate-icon-slot {
+ display:block; flex:none; width:1em; height:1em;
+}
+.nz-rate-icon-slot > svg {
+ display:block; width:100%; height:100%; margin:0;
+ translate:0 var(--nz-icon-offset, 0px);
+}
+.nz-rate-baseline {
+ display:inline-block; width:0; height:0; vertical-align:baseline;
 }
 .nz-network-speed > .nz-rate-value {
  display:inline-block; font-size:inherit; line-height:inherit; white-space:nowrap;

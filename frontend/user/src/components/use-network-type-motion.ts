@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 
 const totalLabels = "[data-network-direction]";
-const rateLabels = ".nz-network-speed > svg, .nz-network-speed > .nz-rate-value";
+const rateLabels = ".nz-network-speed";
 
 // Commit the final type size once. Interpolate only the painted glyphs and
 // arrows, so live updates never trigger a per-frame grid measurement.
