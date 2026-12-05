@@ -32,6 +32,13 @@ func validateAppearanceFields(features map[string]map[string]any) error {
 		if err := validateAppearanceValue(definition.Key, feature, definition.Defaults); err != nil {
 			return err
 		}
+		if definition.Key == "speed" {
+			if layout, present := feature["overviewLayout"]; present {
+				if err := validateNetworkProfiles(layout); err != nil {
+					return err
+				}
+			}
+		}
 		if definition.Key == "resourceCards" {
 			if order, exists := feature["order"].([]any); exists {
 				allowed := map[string]bool{"connections": true, "averageCpu": true, "memoryUsage": true, "diskUsage": true}

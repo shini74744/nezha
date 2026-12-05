@@ -3,6 +3,7 @@ import { Server } from "lucide-react";
 import { GitHubIcon } from "@/components/Icon";
 import {
 	useEffect,
+	useRef,
 	useState,
 	type ReactNode,
 	type CSSProperties,
@@ -13,6 +14,7 @@ import { formatBytes } from "@/lib/format";
 import {greetingMessages, chooseGreeting} from "./greeting-clock";
 import "./rate.css";
 import { speedColor } from "./speed-color";
+import { RateTrace } from "./RateTrace";
 import { speedEffect } from "./speed-effect";
 type TickListener = (now: number) => void;
 type Clock = { listeners: Set<TickListener>; timer: ReturnType<typeof setInterval> };
@@ -131,6 +133,25 @@ export function NativeName({
 		</span>
 	);
 }
+// Keep the existing phase when the tier changes. The CSS blink lasts 2 seconds.
+const blinkRates = [0, 0, 1.1, 1.4, 1.8, 2000 / 700];
+
+function syncBlinkRate(element: HTMLElement, level: number) {
+	const blink = element.getAnimations?.().find(a => (a as CSSAnimation).animationName === "nz-rate-blink");
+	if (blink && blinkRates[level]) blink.updatePlaybackRate?.(blinkRates[level]);
+}
+
+function OverviewRateValue({value, level}: {value: string; level: number}) {
+	const label = useRef<HTMLSpanElement>(null);
+	useEffect(() => {
+		if (label.current && level >= 2) syncBlinkRate(label.current, level);
+	}, [level]);
+	return <span ref={label} className="nz-rate-value" data-blink-tier={level}
+		onAnimationStart={event => {
+			if (event.animationName === "nz-rate-blink") syncBlinkRate(event.currentTarget, level);
+		}}>{value}</span>;
+}
+
 export function formatSpeed(bytes: number, bits: boolean, overview = false) {
 	const n = Math.max(0, Number.isFinite(bytes) ? bytes : 0);
 	if (!bits) return formatBytes(n) + "/s";
@@ -169,10 +190,13 @@ export function NativeSpeed({
 	}
 	const color = speedColor(bytes, direction, overview);
 	const {level, className: effect} = speedEffect(bytes, direction, overview);
+	const value = formatSpeed(bytes, f.bits, overview);
 	return (
-		<span
+		<><span
 			data-native-speed={direction}
 			data-rate-unit={overview ? (f.bits ? "bits" : "bytes") : undefined}
+			data-wash-tier={overview && f.color && level >= 2 ? level : undefined}
+			data-wash-motion={overview && f.animation ? "" : undefined}
 			data-color={f.color}
 			className={[
         overview ? "nz-network-speed nz-overview-rate" : "",
@@ -180,10 +204,14 @@ export function NativeSpeed({
       ].filter(Boolean).join(" ") || undefined}
 			style={f.color ? { color } : undefined}
 		>
-			{icon}<span className={overview ? "nz-rate-value" : undefined}>{formatSpeed(bytes, f.bits, overview)}</span>
+			{icon}{overview ? <OverviewRateValue value={value} level={f.animation ? level : 0} /> : <span>{value}</span>}
 		</span>
+		{overview && f.animation &&
+			<RateTrace level={level} direction={direction} color={f.color} />}
+		</>
 	);
 }
+
 export { NativeTraffic } from "./traffic";
 function FooterGradientText({ text }: { text: string }) {
 	return (

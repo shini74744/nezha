@@ -10,11 +10,13 @@ private deployment fixtures and local TLS certificates are intentionally exclude
 - Full custom binary: see the root README and `script/build-custom.sh`.
 - User dev server uses HTTP unless both local `.cert/key.pem` and `.cert/cert.pem` exist.
 
-## Dashboard overview (v0.0.42)
+## Dashboard overview (v0.0.43)
 
 The four base cards and the enabled resource cards appear as soon as their data is available. Connection counts, CPU load filters, Swap and disk I/O views continue to update in place. Administrators choose which resource cards appear and in what order. Visitors can sort by TCP or UDP connection count and cycle through disk usage, read rate and write rate.
 
 The default dashboard uses a single connection message on first load. Detail charts show a loading message while preparing. The scrollable network legend supports a mouse wheel and touch. Hover over the price, remaining days, or expiry bar to view the estimated remaining value when available.
+
+The network overview uses separate traces for upload and download. Profiles control the layout for six speed tiers on desktop and mobile. When the front-page editor is enabled in appearance settings, administrators can preview a tier and save its layout. Live readings continue to follow server reports.
 
 ## 详情页切换与实时数据
 

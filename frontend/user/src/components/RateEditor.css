@@ -1,0 +1,285 @@
+.nz-editor-trigger {
+  position: absolute;
+  z-index: 2;
+  inset: 9px 9px auto auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  border: 1px solid rgb(105 126 153/0.3);
+  color: inherit;
+  background: rgb(245 248 254/0.72);
+  cursor: pointer;
+}
+.dark .nz-editor-trigger {
+  background: rgb(34 43 58/0.78);
+}
+.nz-editor-trigger:hover,
+.nz-editor-trigger[aria-expanded="true"] {
+  color: #2458af;
+  border-color: #7298ce;
+}
+.dark .nz-editor-trigger:hover,
+.dark .nz-editor-trigger[aria-expanded="true"] {
+  color: #a9c8ff;
+}
+[data-re-totals] {
+  translate: var(--edit-tx) var(--edit-ty);
+}
+.server-overview [data-re-totals] > [data-network-direction] {
+  font-size: var(--edit-tfont);
+}
+[data-re-rates] {
+  translate: var(--edit-rx) var(--edit-ry);
+  scale: var(--edit-scale);
+  transform-origin: left center;
+}
+[data-re-rates] .nz-network-speed > .nz-rate-value {
+  font-size: var(--edit-rfont);
+}
+.nz-rate-editor {
+  --re-bg: rgb(246 248 252/0.94);
+  --re-surface: rgb(255 255 255/0.56);
+  --re-muted: #475569;
+  --re-ink: #17263c;
+  --re-edge: rgb(94 115 142/0.26);
+  --re-active: #244f91;
+  grid-column: 1/-1;
+  width: 100%;
+  min-width: 0;
+  padding: 16px 20px;
+  border-radius: 18px;
+  border: 1px solid var(--re-edge);
+  background: var(--re-bg);
+  color: var(--re-ink);
+  text-align: start;
+  font: inherit;
+  backdrop-filter: blur(12px);
+}
+.dark .nz-rate-editor {
+  --re-bg: rgb(24 29 39/0.95);
+  --re-surface: rgb(60 70 87/0.4);
+  --re-muted: #b9c7dc;
+  --re-ink: #edf3ff;
+  --re-edge: rgb(160 180 204/0.3);
+  --re-active: #325d9c;
+  color-scheme: dark;
+}
+.nz-rate-editor header,
+.nz-rate-editor header > div,
+.re-actions,
+.re-stage {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.nz-rate-editor header {
+  justify-content: space-between;
+}
+.nz-rate-editor h2 {
+  font-size: 16px;
+  font-weight: 650;
+  margin: 0;
+}
+.re-device {
+  font-size: 12px;
+  color: var(--re-muted);
+  margin-left: 3px;
+}
+.nz-rate-editor button {
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.3;
+  color: inherit;
+}
+.nz-rate-editor button:focus-visible,
+.nz-editor-trigger:focus-visible {
+  outline: 2px solid #5794ed;
+  outline-offset: 2px;
+}
+.nz-rate-editor header > button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 9px;
+}
+.re-stage,
+.re-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.re-stage {
+  margin-top: 10px;
+}
+.re-stage button,
+.re-actions button {
+  padding: 6px 11px;
+  border: 1px solid var(--re-edge);
+  border-radius: 9px;
+  background: var(--re-surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+.re-stage [aria-pressed="true"],
+.re-actions .re-primary {
+  background: var(--re-active);
+  color: #fff;
+  border-color: transparent;
+}
+.re-help,
+.re-status {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--re-muted);
+}
+.re-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.re-groups fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 6px 12px 10px;
+  border: 1px solid var(--re-edge);
+  border-radius: 13px;
+}
+.re-groups legend {
+  padding: 0 5px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.re-control {
+  display: grid;
+  grid-template-columns: 4.6em minmax(45px, 1fr) 68px;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 13px;
+}
+.re-control input[type="range"] {
+  width: 100%;
+  accent-color: #4b79ba;
+  cursor: pointer;
+}
+.re-number {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  border-radius: 6px;
+  background: var(--re-surface);
+  border: 1px solid var(--re-edge);
+  padding: 1px 4px;
+}
+.re-number input {
+  width: 43px;
+  min-width: 0;
+  text-align: right;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  color: inherit;
+}
+.re-number small {
+  font-size: 10px;
+  color: var(--re-muted);
+}
+.nz-rate-editor textarea {
+  width: 100%;
+  height: 88px;
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid var(--re-edge);
+  border-radius: 7px;
+  background: var(--re-surface);
+  font: 12px monospace;
+}
+@media (max-width: 639px) {
+  .nz-rate-editor {
+    padding: 12px;
+  }
+  .re-groups {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .re-stage button,
+  .re-actions button {
+    padding: 6px 8px;
+  }
+  .nz-editor-trigger {
+    width: 26px;
+    height: 26px;
+    right: 5px;
+    top: 5px;
+  }
+  .re-control {
+    min-height: 36px;
+  }
+}
+[data-re-rates] > p {
+  block-size: 1em;
+  min-block-size: 0;
+}
+[data-re-rates] .nz-network-speed > .nz-rate-value {
+  line-height: 11px;
+}
+
+.re-actions button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+[data-re-rates] .nz-network-speed {
+  align-items: center;
+  block-size: 11px;
+}
+@supports (text-box: trim-both cap alphabetic) {
+  .server-overview [data-re-rates] .nz-network-speed > .nz-rate-value {
+    text-box: trim-both cap alphabetic;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-re-totals],
+  [data-re-rates] {
+    transition:
+      translate 220ms ease-out,
+      scale 220ms ease-out;
+  }
+}
+
+/* The explicit stage profile owns the scale, including the peak tier. */
+[data-re-rates]
+  .nz-network-speed:is(.nz-overview-speed-5, .nz-overview-speed-5-dl) {
+  transform: none;
+}
+@media (min-width: 640px) {
+  [data-re-rates] .nz-overview-speed-5 {
+    margin-right: 4px;
+  }
+}
+@supports not (text-box: trim-both cap alphabetic) {
+  [data-re-rates] .nz-network-speed > .nz-rate-value {
+    line-height: 0;
+  }
+  [data-re-rates] .nz-rate-value::before {
+    content: "";
+    display: inline-block;
+    height: 0.72em;
+    height: 1cap;
+    vertical-align: baseline;
+  }
+}
+
+[data-re-totals] > [data-network-direction],
+[data-re-rates] .nz-network-speed > svg,
+[data-re-rates] .nz-network-speed > .nz-rate-value {
+  transform-origin: left center;
+}

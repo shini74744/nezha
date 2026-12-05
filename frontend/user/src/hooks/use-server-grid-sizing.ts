@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 const compactQuery = "(max-width: 767px)";
 const isCompact = () => window.matchMedia?.(compactQuery)?.matches ?? false;
@@ -45,6 +45,37 @@ export function useServerGridSizing(enabled: boolean) {
 	const ref = useRef<HTMLElement>(null);
 	const compact = useSyncExternalStore(watchWidth, isCompact, () => false);
 	const lastMeasuredWidth = useRef(0);
+	// Bars outside the viewport still receive the newest value. Only their
+	// half-second SVG width transitions are unnecessary until they approach it.
+	useEffect(() => {
+		const grid = ref.current;
+		if (!enabled || !grid || typeof IntersectionObserver === "undefined") return;
+		const visibility = new IntersectionObserver(entries => {
+			for (const {target, isIntersecting} of entries) {
+				if (target.parentElement === grid) target.toggleAttribute("data-progress-offscreen", !isIntersecting);
+			}
+		}, {rootMargin: "250px 0px"});
+		const observe = (node: Node) => {
+			if (node instanceof HTMLElement && node.hasAttribute("data-server-card") && node.parentElement === grid) visibility.observe(node);
+		};
+		for (const card of grid.children) observe(card);
+		const children = new MutationObserver(records => {
+			for (const record of records) {
+				for (const node of record.addedNodes) observe(node);
+				for (const node of record.removedNodes) {
+					if (!(node instanceof HTMLElement) || node.parentElement === grid) continue;
+					visibility.unobserve(node);
+					node.removeAttribute("data-progress-offscreen");
+				}
+			}
+		});
+		children.observe(grid, {childList: true});
+		return () => {
+			children.disconnect();
+			visibility.disconnect();
+			for (const card of grid.children) card.removeAttribute("data-progress-offscreen");
+		};
+	}, [enabled]);
 	useLayoutEffect(() => {
 		const grid = ref.current;
 		if (!enabled || !grid || !window.CSS?.supports?.("content-visibility", "auto") ||
@@ -98,27 +129,57 @@ export function useServerGridSizing(enabled: boolean) {
 			if (width && width !== lastWidth) { lastMeasuredWidth.current = lastWidth = width; all(); }
 		});
 		widthObserver.observe(grid);
+		// A new number only invalidates its cached height if the content actually
+		// wraps or resizes. Observe the flex items because the grid stretches
+		// the outer card to match its neighbour.
+		const heights = new WeakMap<Element, number>();
+		const childrenByCard = new Map<HTMLElement, Set<Element>>();
+		const contents = new ResizeObserver(entries => {
+			for (const entry of entries) {
+				const child = entry.target;
+				const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height;
+				const previous = heights.get(child);
+				heights.set(child, height);
+				const card = child.parentElement;
+				if (previous !== undefined && previous !== height && card?.parentElement === grid) invalidate(card);
+			}
+			schedule();
+		});
+		const trackContents = (card: HTMLElement) => {
+			const previous = childrenByCard.get(card);
+			const children = new Set(card.children);
+			for (const child of previous ?? []) {
+				if (!children.has(child)) contents.unobserve(child);
+			}
+			for (const child of children) {
+				if (!previous?.has(child)) contents.observe(child, {box: "border-box"});
+			}
+			childrenByCard.set(card, children);
+			observer.observe(card, {childList: true, attributes: true, attributeFilter: ["class"]});
+		};
 		const observer = new MutationObserver(changes => {
 			for (const change of changes) {
 				if (change.target === grid) {
-					for (const node of change.addedNodes) {
-						if (node instanceof HTMLElement && node.parentElement === grid && !known.has(node)) pending.add(node);
-					}
 					for (const node of change.removedNodes) {
-						if (node instanceof HTMLElement && node.parentElement !== grid) { known.delete(node); pending.delete(node); }
+						if (!(node instanceof HTMLElement) || node.parentElement === grid) continue;
+						for (const child of childrenByCard.get(node) ?? []) contents.unobserve(child);
+						childrenByCard.delete(node);
+						known.delete(node);
+						pending.delete(node);
 					}
-				} else {
-					const target: Element | null = change.target instanceof Element ? change.target : change.target.parentElement;
-					const card: HTMLElement | undefined | null = target?.closest<HTMLElement>("[data-server-card]");
-					if (card?.parentElement !== grid) continue;
-					// Numeric samples may wrap in customized cards too. Drop their
-					// cached size until a fresh natural measurement is available.
-					invalidate(card);
+					for (const node of change.addedNodes) {
+						if (!(node instanceof HTMLElement) || node.parentElement !== grid || !node.hasAttribute("data-server-card")) continue;
+						if (!childrenByCard.has(node)) trackContents(node);
+						if (!known.has(node)) pending.add(node);
+					}
+				} else if (change.target instanceof HTMLElement && change.target.parentElement === grid) {
+					if (change.type === "childList") trackContents(change.target);
+					invalidate(change.target);
 				}
 			}
 			schedule();
 		});
-		observer.observe(grid, {subtree:true, childList:true, characterData:true});
+		observer.observe(grid, {childList:true});
 		const onLoad = (event: Event) => {
 			const card = event.target instanceof Element && event.target.closest<HTMLElement>("[data-server-card]");
 			if (card && card.parentElement === grid) { invalidate(card); schedule(); }
@@ -126,6 +187,7 @@ export function useServerGridSizing(enabled: boolean) {
 		grid.addEventListener("load", onLoad, true);
 		document.fonts?.addEventListener("loadingdone", all);
 		for (const card of cards()) {
+			trackContents(card);
 			if (lastMeasuredWidth.current !== lastWidth) clearSize(card);
 			else if (card.hasAttribute("data-card-sized")) known.add(card);
 			pending.add(card);
@@ -142,6 +204,7 @@ export function useServerGridSizing(enabled: boolean) {
 			if (afterPaint) cancelAnimationFrame(afterPaint);
 			disposed = true;
 			if (idle !== undefined) { if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else clearTimeout(idle); }
+			contents.disconnect();
 			widthObserver.disconnect();
 			observer.disconnect();
 			grid.removeEventListener("load", onLoad, true);

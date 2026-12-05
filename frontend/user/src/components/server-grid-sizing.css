@@ -36,3 +36,9 @@
 @media (min-width: 768px) {
  [data-parked-home] { inset-inline: calc(var(--spacing, .25rem) * 10); }
 }
+
+@media screen {
+	.server-card-list > [data-progress-offscreen] [data-progress-fill] {
+		transition: none;
+	}
+}

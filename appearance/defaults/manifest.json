@@ -858,7 +858,122 @@
       "overviewEnabled": true,
       "overviewBits": true,
       "overviewColor": true,
-      "overviewAnimation": true
+      "overviewAnimation": true,
+      "overviewEditor": false,
+      "overviewLayout": {
+        "desktop": {
+          "idle": {
+            "totalFont": 13,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 13,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "low": {
+            "totalFont": 13,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 13,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "medium": {
+            "totalFont": 13,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 13,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "mediumHigh": {
+            "totalFont": 13,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 14,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "high": {
+            "totalFont": 13,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 15,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "peak": {
+            "totalFont": 13,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 16,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          }
+        },
+        "mobile": {
+          "idle": {
+            "totalFont": 11,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 12,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "low": {
+            "totalFont": 11,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 12,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "medium": {
+            "totalFont": 11,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 12,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "mediumHigh": {
+            "totalFont": 11,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 13,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "high": {
+            "totalFont": 11,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 14,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          },
+          "peak": {
+            "totalFont": 11,
+            "totalX": 0,
+            "totalY": 0,
+            "rateFont": 15,
+            "rateScale": 100,
+            "rateX": 0,
+            "rateY": 0
+          }
+        }
+      }
     },
     "labels": {
       "bits": "转换成 Mbps/Gbps",
@@ -868,7 +983,9 @@
       "overviewEnabled": "网络概览卡片速率",
       "overviewBits": "转换成 Mbps/Gbps",
       "overviewColor": "启用上下行颜色",
-      "overviewAnimation": "启用高速率动画"
+      "overviewAnimation": "启用分档速率动画",
+      "overviewEditor": "允许管理员在前台调整布局",
+      "overviewLayout": "分档布局"
     },
     "constraints": {}
   },

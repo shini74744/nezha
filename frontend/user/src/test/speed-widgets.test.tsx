@@ -28,6 +28,31 @@ describe("independent speed widgets",()=>{
   expect(overview.textContent).toBe("960Mbps");expect(overview.style.color).not.toBe("");
   expect(overview.className).toContain("nz-overview-speed-5-dl");
  });
+ it("keeps both trace patterns available throughout a tier change and reversal",()=>{
+  const config=defaults();
+  config.enabled=true;
+  Object.assign(config.features.speed,{enabled:true,overviewEnabled:true,overviewAnimation:true});
+  const frame=(mib:number)=>(
+   <AppearanceProvider raw={JSON.stringify(config)}>
+    <NativeSpeed overview bytes={mib*1048576} direction="up"/>
+   </AppearanceProvider>
+  );
+  const view=render(frame(30));
+  const active=()=>view.container.querySelector(".nz-trace-layer[data-active]");
+  const medium=active();
+  expect(medium).toHaveAttribute("data-tier","2");
+  view.rerender(frame(320));
+  const peak=active();
+  expect(peak).toHaveAttribute("data-tier","5");
+  expect(medium).toBeInTheDocument();
+  view.rerender(frame(30));
+  expect(active()).toBe(medium);
+  expect(peak).toBeInTheDocument();
+  view.rerender(frame(0));
+  expect(active()).toBeNull();
+  expect(medium).toBeInTheDocument();
+  expect(view.container).toHaveTextContent("0Mbps");
+ });
  it("can turn off all overview options without changing card settings",()=>{
   pair({overviewBits:false,overviewColor:false,overviewAnimation:false});
   const card=screen.getByTestId("card").querySelector("span")!,overview=screen.getByTestId("overview");

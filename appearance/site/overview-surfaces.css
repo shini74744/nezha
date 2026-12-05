@@ -89,6 +89,12 @@ html:not([data-theme-variant="paper"]) :is(.server-sort-menu,.statistics-menu) {
 html:not([data-theme-variant="paper"]) :is(.server-sort-menu,.statistics-menu) [role="menuitemradio"]:is([data-state="checked"],[data-highlighted]) {
  background:var(--nz-tool-active);color:var(--nz-tool-accent);
 }
+/* Mouse hover is resolved by hit testing, independently of roving keyboard focus. */
+@media (hover:hover) and (pointer:fine) {
+ html:not([data-theme-variant="paper"]) .server-sort-menu [role="menuitemradio"]:hover {
+  background:var(--nz-tool-active);color:var(--nz-tool-accent);
+ }
+}
 html:not([data-theme-variant="paper"]) #ip-bar .ip-inner {
  background:var(--nz-ip-bg);border-color:var(--nz-tool-border);border-radius:16px;
  box-shadow:inset 0 1px 0 #ffffff45,0 6px 20px #0f172a20;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);

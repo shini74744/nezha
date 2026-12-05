@@ -1,4 +1,9 @@
 import { PaperIllustration } from "@appearance/themes/paper/PaperChapter";
+import { useLoginUser, useLoginClient } from "@/hooks/use-login-user";
+import { useQueryClient } from "@tanstack/react-query";
+import { EditorButton, RateEditor } from "./RateEditor";
+import { useNetworkTypeMotion } from "./use-network-type-motion";
+import { useRateEditor } from "./rate-editor-model";
 import {useRef} from "react";
 import {createFiveTapGate} from "@/lib/five-tap";
 import {useFeature} from "@appearance/site/context";
@@ -38,17 +43,7 @@ export default function ServerOverview({
 	downSpeed,
 }: ServerOverviewProps) {
 	const { t } = useTranslation();
-	const tapGate = useRef(createFiveTapGate());
-	const tapIllustration = () => { if (tapGate.current(Date.now())) onToggleDisplayHidden?.(); };
 	const { status, setStatus } = useStatus();
-const brand=useFeature("branding");
-
-	// @ts-expect-error DisableAnimatedMan is a global variable
-	const disableAnimatedMan = window.DisableAnimatedMan as boolean;
-
-	// @ts-expect-error CustomIllustration is a global variable
-	const customIllustration = brand.enabled ? brand.illustration : window.CustomIllustration || "/animated-man.webp";
-
 	const customBackgroundImage =
 		(window.CustomBackgroundImage as string) !== ""
 			? window.CustomBackgroundImage
@@ -141,7 +136,67 @@ const brand=useFeature("branding");
 					</section>
 				</CardContent>
 			</Card>
-			<Card
+			<NetworkOverview
+				up={up} down={down} upSpeed={upSpeed} downSpeed={downSpeed}
+				displayHiddenExpanded={displayHiddenExpanded} onToggleDisplayHidden={onToggleDisplayHidden}
+			/>
+		</section>
+	);
+}
+
+
+type NetworkProps = Pick<
+	ServerOverviewProps,
+	"up" | "down" | "upSpeed" | "downSpeed" | "onToggleDisplayHidden" | "displayHiddenExpanded"
+>;
+
+function NetworkOverview(props: NetworkProps) {
+	const speed = useFeature("speed");
+	return speed.enabled && speed.overviewEnabled && speed.overviewEditor
+		? <NetworkWithAccess {...props} />
+		: <NetworkPanel {...props} />;
+}
+
+function NetworkWithAccess(props: NetworkProps) {
+	const user = useLoginUser();
+	const login = useLoginClient();
+	const settings = useQueryClient();
+	const refresh = async () => {
+		await Promise.all([
+			settings.invalidateQueries({ queryKey: ["setting"] }),
+			login.invalidateQueries({ queryKey: ["login-user"] }),
+		]);
+	};
+	return <NetworkPanel key={user.isAdmin ? user.viewer : "viewer"} {...props} refresh={user.isAdmin ? refresh : undefined} />;
+}
+
+function NetworkPanel({
+	up, down, upSpeed, downSpeed, onToggleDisplayHidden, displayHiddenExpanded = false, refresh,
+}: NetworkProps & { refresh?: () => Promise<void> }) {
+	const { t } = useTranslation();
+	const speed = useFeature("speed");
+	const styled = speed.enabled && speed.overviewEnabled;
+	const editor = useRateEditor(upSpeed, downSpeed, speed.overviewLayout, refresh);
+	const contentRef = useNetworkTypeMotion(styled, editor.layout.totalFont, editor.layout.rateFont);
+	const tapGate = useRef(createFiveTapGate());
+	const tapIllustration = () => { if (tapGate.current(Date.now())) onToggleDisplayHidden?.(); };
+
+	const brand = useFeature("branding");
+
+	// @ts-expect-error DisableAnimatedMan is a global variable
+	const disableAnimatedMan = window.DisableAnimatedMan as boolean;
+
+	// @ts-expect-error CustomIllustration is a global variable
+	const customIllustration = brand.enabled ? brand.illustration : window.CustomIllustration || "/animated-man.webp";
+
+	const customBackgroundImage =
+		(window.CustomBackgroundImage as string) !== ""
+			? window.CustomBackgroundImage
+			: undefined;
+
+	return (
+		<>
+			<Card data-network-overview
 				className={cn(
 					"group ring-1 hover:ring-purple-500 dark:hover:ring-purple-600",
 					{
@@ -149,14 +204,14 @@ const brand=useFeature("branding");
 					},
 				)}
 			>
-				<CardContent className="flex h-full items-center relative px-6 py-3">
+				<CardContent ref={contentRef} style={styled ? editor.style : undefined} className="flex h-full items-center relative px-6 py-3">
 					<section className="flex flex-col gap-1 w-full">
 						<div className="flex items-center w-full justify-between">
 							<p className="text-sm font-medium md:text-base">
 								{t("serverOverview.network")}
 							</p>
 						</div>
-						<section className="flex items-start flex-row z-10 pr-0 gap-1">
+						<section data-re-totals={styled || undefined} className="flex items-start flex-row z-10 pr-0 gap-1">
 							<NumericText
 								data-network-direction="up"
 								value={`↑${formatBytes(up)}`}
@@ -168,15 +223,25 @@ const brand=useFeature("branding");
 								className="sm:text-[12px] text-[10px]  text-purple-800 dark:text-purple-400  text-nowrap font-medium"
 							/>
 						</section>
-						<section className="flex flex-col sm:flex-row -mr-1 sm:items-center items-start gap-1">
+						<section data-re-rates={styled || undefined} className="nz-overview-rate-row relative flex flex-col sm:flex-row -mr-1 sm:items-center items-start gap-1">
 							<p className="text-[11px] flex items-center text-nowrap font-semibold">
-								<NativeSpeed overview bytes={upSpeed} direction="up" icon={<ArrowUpCircleIcon />}/>
+								<NativeSpeed overview bytes={editor.up} direction="up" icon={<ArrowUpCircleIcon />}/>
 							</p>
 							<p className="text-[11px] flex items-center  text-nowrap font-semibold">
-								<NativeSpeed overview bytes={downSpeed} direction="down" icon={<ArrowDownCircleIcon />}/>
+								<NativeSpeed overview bytes={editor.down} direction="down" icon={<ArrowDownCircleIcon />}/>
 							</p>
+							<span className="nz-rate-field" aria-hidden="true">
+								{["up", "down"].map(flow => (
+									<span key={flow} data-flow={flow}>
+										{[2, 3, 4, 5].map(band => (
+											<span key={band} className="nz-rate-band" data-band={band} />
+										))}
+									</span>
+								))}
+							</span>
 						</section>
 					</section>
+					{refresh && <EditorButton editor={editor} />}
 					{!disableAnimatedMan && (
                         <button
                             type="button"
@@ -192,6 +257,7 @@ const brand=useFeature("branding");
 					)}
 				</CardContent>
 			</Card>
-		</section>
+			{refresh && <RateEditor editor={editor} />}
+		</>
 	);
 }

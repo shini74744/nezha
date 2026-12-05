@@ -4,7 +4,7 @@ import type {Feature} from "@appearance/admin/settings/appearance-config"
 
 const groups = [
  {title:"单台服务器卡片速率",enabled:"cardEnabled",description:"控制每台服务器卡片和列表中的上传、下载速率。",fields:[["bits","转换成 Mbps/Gbps"],["color","启用上下行颜色"],["animation","启用高速率动画"]]},
- {title:"网络概览卡片速率",enabled:"overviewEnabled",description:"控制顶部网络概览中汇总的上下行速率，不影响累计流量。",fields:[["overviewBits","转换成 Mbps/Gbps"],["overviewColor","启用上下行颜色"],["overviewAnimation","启用高速率动画"]]},
+ {title:"网络概览卡片速率",enabled:"overviewEnabled",description:"设置顶部网络卡片的实时速率。开启前台调节后，管理员可调整累计流量和速率的字号、位置。",fields:[["overviewBits","转换成 Mbps/Gbps"],["overviewColor","启用上下行颜色"],["overviewAnimation","启用分档速率动画"],["overviewEditor","允许管理员在前台调整布局"]]},
 ]
 export function SpeedSettings({value,onChange}:{value:Feature;onChange:(next:Feature)=>void}){
  const update=(key:string,next:boolean)=>onChange({...value,[key]:next})

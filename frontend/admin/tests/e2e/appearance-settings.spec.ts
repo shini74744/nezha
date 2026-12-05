@@ -359,6 +359,9 @@ test("speed card and overview have separate nested editors and persistent switch
         name: "网络概览卡片速率：启用上下行颜色",
         exact: true,
     })
+    const layoutEditor = page.getByRole("switch", {name:"网络概览卡片速率：允许管理员在前台调整布局"})
+    await expect(layoutEditor).not.toBeChecked()
+    await layoutEditor.click()
     await cardBits.click()
     await overviewColor.click()
     await expect(
@@ -385,11 +388,13 @@ test("speed card and overview have separate nested editors and persistent switch
         overviewBits: true,
         overviewColor: false,
         overviewAnimation: true,
+        overviewEditor: true,
     })
     await page.reload()
     await parent.click()
     await card.click()
     await overview.click()
+    await expect(layoutEditor).toBeChecked()
     await expect(cardBits).not.toBeChecked()
     await expect(overviewColor).not.toBeChecked()
     await expect(
@@ -403,6 +408,12 @@ test("speed card and overview have separate nested editors and persistent switch
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true)
     await page.screenshot({ path: "test-results/speed-settings-mobile.png" })
+    await parent.locator("xpath=ancestor::section[1]").getByRole("button", {name:"恢复本项默认"}).click()
+    await expect(layoutEditor).not.toBeChecked()
+    await expect(overviewColor).toBeChecked()
+    await page.getByRole("button",{name:"保存美化设置",exact:true}).click()
+    await expect.poll(()=>updates.length).toBe(2)
+    expect(updates[1].config.features.speed.overviewLayout).toEqual(baseConfig().features.speed.overviewLayout)
 })
 
 for (const width of [390, 1366])

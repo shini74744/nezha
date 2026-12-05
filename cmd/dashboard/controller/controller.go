@@ -311,6 +311,7 @@ func routers(r *gin.Engine, frontendDist fs.FS) {
 	auth.GET("/setting/connectivity", restScopeMiddleware(model.ScopeAdminAll), adminHandler(getConnectivitySettings))
 	auth.PUT("/setting/connectivity", restScopeMiddleware(model.ScopeAdminAll), adminHandler(updateConnectivitySettings))
 	auth.GET("/setting/appearance", restScopeMiddleware(model.ScopeAdminAll), adminHandler(getAppearance))
+	auth.PATCH("/setting/appearance/network-layout", restScopeMiddleware(model.ScopeAdminAll), adminHandler(updateNetworkLayout))
 	auth.PATCH("/setting/appearance", restScopeMiddleware(model.ScopeAdminAll), adminHandler(updateAppearance))
 	auth.GET("/backup", restScopeMiddleware(model.ScopeAdminAll), adminHandler(getBackupOverview))
 	auth.GET("/backup/history", restScopeMiddleware(model.ScopeAdminAll), adminHandler(getBackupHistory))

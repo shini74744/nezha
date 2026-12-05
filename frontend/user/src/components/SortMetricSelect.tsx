@@ -79,6 +79,19 @@ export default function SortMetricSelect({onOpenChange}: {onOpenChange?: (open: 
 						<DropdownMenuRadioItem
 							key={type}
 							value={type}
+							onPointerMove={(event) => {
+								if (event.pointerType === "mouse" && document.activeElement === event.currentTarget) {
+									event.preventDefault();
+								}
+							}}
+							onPointerLeave={(event) => {
+								if (event.pointerType !== "mouse" || !(event.relatedTarget instanceof Element)) return;
+								const next = event.relatedTarget.closest('[role="menuitemradio"]');
+								// Moving straight to a sibling already transfers focus on entry.
+								if (next && event.currentTarget.closest('[role="menu"]')?.contains(next)) {
+									event.preventDefault();
+								}
+							}}
 							onSelect={() => {
 								// Radix restores focus after selection, even when a mouse picked the item.
 								if (pointerSelection.current && triggerRef.current) triggerRef.current.dataset.pointerFocus = "";
@@ -89,7 +102,7 @@ export default function SortMetricSelect({onOpenChange}: {onOpenChange?: (open: 
 									if (type === "default") setSortOrder("desc");
 								}
 							}}
-							className="my-0.5 min-h-8 cursor-pointer rounded-md py-1 px-2 font-medium [&>span.absolute]:hidden transition-colors focus:bg-blue-50 focus:text-blue-700 data-[state=checked]:bg-blue-50 data-[state=checked]:text-blue-700 dark:focus:bg-white/10 dark:focus:text-white dark:data-[state=checked]:bg-blue-400/15 dark:data-[state=checked]:text-blue-200 [@media(pointer:coarse)]:min-h-11"
+							className="my-0.5 min-h-8 cursor-pointer rounded-md py-1 px-2 font-medium [&>span.absolute]:hidden transition-none focus:bg-blue-50 focus:text-blue-700 data-[state=checked]:bg-blue-50 data-[state=checked]:text-blue-700 dark:focus:bg-white/10 dark:focus:text-white dark:data-[state=checked]:bg-blue-400/15 dark:data-[state=checked]:text-blue-200 [@media(pointer:coarse)]:min-h-11"
 						>
 							{t(`sort.types.${(type === "disk" ? diskMode : type).replace(/ /g, "_")}`)}
 							{type === "disk" && <ArrowLeftRight aria-hidden="true" className="size-3 shrink-0 opacity-60" />}
