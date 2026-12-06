@@ -223,7 +223,7 @@ function Snow({ config }: { config: Feature }) {
 		</div>
 	);
 }
-function BackToTop() {
+function BackToTop({ atlas }: { atlas: boolean }) {
 	const visible = usePastScrollThreshold(300);
 	return (
 		<button
@@ -235,7 +235,7 @@ function BackToTop() {
 			onClick={() =>
 				window.scrollTo({
 					top: 0,
-					behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+					behavior: atlas || matchMedia("(prefers-reduced-motion: reduce)").matches
 						? "instant"
 						: "smooth",
 				})
@@ -245,7 +245,7 @@ function BackToTop() {
 		</button>
 	);
 }
-export function NativeParticleEffects() {
+export function NativeParticleEffects({ atlas = false }: { atlas?: boolean } = {}) {
 	const { features: f } = useAppearance();
  const reduced = useMedia("(prefers-reduced-motion: reduce)");
 	return (
@@ -263,7 +263,7 @@ export function NativeParticleEffects() {
 					stars={f.stars}
 				/>
 			)}
-			{f.fragments.enabled && <BackToTop />}
+			{f.fragments.enabled && <BackToTop atlas={atlas} />}
 		</>
 	);
 }

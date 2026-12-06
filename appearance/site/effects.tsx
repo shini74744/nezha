@@ -16,7 +16,7 @@ import "./appearance.css";
 import "./light-readability.css";
 import "./native-components.css";
 
-export function NativeEffects({ preview = false }: { preview?: boolean } = {}) {
+export function NativeEffects({ preview = false, atlas = false }: { preview?: boolean; atlas?: boolean } = {}) {
 	const config = useAppearance(),
 		{ setTheme } = useTheme(),
 		mode = config.features.dark.mode;
@@ -36,10 +36,9 @@ export function NativeEffects({ preview = false }: { preview?: boolean } = {}) {
 			{!preview && (
 				<>
 					<NativeBackground />
-					<NativeFooterIP />
-					<NativeVisitorIP />
-					<NativeParticleEffects />
-					<NativeMascot />
+					{!atlas && <><NativeFooterIP /><NativeVisitorIP /></>}
+					<NativeParticleEffects atlas={atlas} />
+					{!atlas && <NativeMascot />}
 					{config.features.sideImage.enabled && <NativeSideImage />}
 					<NativeProtection />
 					<NativeAnalytics />

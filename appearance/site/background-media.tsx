@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { entryWallpaper } from "./entry-wallpaper";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import {defaultBackgroundLoad,type BackgroundLoad} from "./background-load";
 import type { Media } from "./background-config";
 import { useFeature } from "./context";
@@ -34,11 +35,11 @@ export function BackgroundMedia({ media, source, load = defaultBackgroundLoad, o
 				: []),
 		]);
 	}, [src, type, source]);
-	const ready = useCallback((id: number) => {
+	const ready = useCallback((id: number, alreadyVisible = false) => {
 		if (requested.current !== id || visible.current === id) return;
 		visible.current = id;
 		const load = {...latestLoad.current};
-		const immediate = load.effect === "none" || load.duration === 0;
+		const immediate = alreadyVisible || load.effect === "none" || load.duration === 0;
 		setLayers((previous) => previous
 			.filter(layer => !immediate || layer.id === id)
 			.map(layer => layer.id === id
@@ -85,7 +86,7 @@ function MediaLayer({
 }: {
 	layer: Layer;
 	active: boolean;
-	onReady: (id: number) => void;
+	onReady: (id: number, alreadyVisible?: boolean) => void;
 	onSettled: (id: number) => void;
 	onFailure: (id: number) => void;
 }) {
@@ -94,6 +95,24 @@ function MediaLayer({
 	const [muted, setMuted] = useState(true);
 	const image = useRef<HTMLImageElement>(null),
 		video = useRef<HTMLVideoElement>(null);
+	const host = useRef<HTMLDivElement>(null);
+	const [entryElement] = useState(() => {
+		const entry = entryWallpaper(layer.source);
+		return entry?.element.getAttribute("src") === layer.media.src ? entry.element : undefined;
+	});
+	const adopted = entryElement && (entryElement instanceof HTMLVideoElement) === asVideo ? entryElement : undefined;
+	const continued = !!adopted?.hasAttribute("data-entry-loaded");
+	useLayoutEffect(() => {
+		if (!adopted || !host.current) return;
+		host.current.append(adopted);
+		if (adopted instanceof HTMLVideoElement) video.current = adopted;
+		else image.current = adopted;
+		if (window.atlasEntryWallpaper?.element === adopted) delete window.atlasEntryWallpaper;
+		return () => { image.current = null; video.current = null; adopted.remove(); };
+	}, [adopted]);
+	useLayoutEffect(() => {
+		if (adopted instanceof HTMLVideoElement) adopted.id = active ? "myVideo" : "";
+	}, [adopted, active]);
 	useEffect(() => {
 		if (asVideo) return;
 		const target = image.current;
@@ -110,7 +129,7 @@ function MediaLayer({
 			decoding = true;
 			try {
 				if (typeof target.decode === "function") await target.decode();
-				if (!cancelled) onReady(layer.id);
+				if (!cancelled) onReady(layer.id, continued);
 			} catch {
 				failed();
 			}
@@ -126,7 +145,7 @@ function MediaLayer({
 			target.removeEventListener("load", loaded);
 			target.removeEventListener("error", failed);
 		};
-	}, [asVideo, layer.id, layer.media.type, onReady, onFailure]);
+	}, [asVideo, layer.id, layer.media.type, onReady, onFailure, continued]);
 	useEffect(() => {
 		if (!asVideo) return;
 		const target = video.current;
@@ -135,7 +154,7 @@ function MediaLayer({
 			frame: number | undefined,
 			timer: number | undefined;
 		const show = () => {
-			if (!cancelled && target.readyState >= 2) onReady(layer.id);
+			if (!cancelled && target.readyState >= 2) onReady(layer.id, continued);
 		};
 		const ready = () => {
 			if (cancelled || target.readyState < 2) return;
@@ -170,7 +189,7 @@ function MediaLayer({
 			target.removeEventListener("error", failed);
 			target.pause();
 		};
-	}, [asVideo, layer.id, onReady, onFailure]);
+	}, [asVideo, layer.id, onReady, onFailure, continued]);
 	useEffect(() => {
 		if (layer.phase !== "revealing") return;
 		// Retire the old layer even if a hidden tab suppresses animation events.
@@ -215,17 +234,21 @@ function MediaLayer({
 	]);
 	return (
 		<div
+			ref={host}
 			className={(asVideo ? "video-box" : "image-box") + " nz-media"}
 			data-background-source={layer.source.split("[")[0]}
 			data-background-phase={layer.phase}
 			data-background-effect={layer.load.effect}
-			style={{"--nz-background-duration": layer.load.duration + "s"} as CSSProperties}
+			style={{"--nz-background-duration": layer.load.duration + "s", opacity: continued && layer.phase === "loading" ? 1 : undefined} as CSSProperties}
 			aria-hidden="true"
+			onClick={asVideo ? () => {
+				if (active && sound.enabled && sound.unmuteOnVideoClick && muted) void toggleSound();
+			} : undefined}
 			onAnimationEnd={(event) => {
 				if (event.target === event.currentTarget) onSettled(layer.id);
 			}}
 		>
-			{asVideo ? (
+			{adopted ? null : asVideo ? (
 				<video
 					ref={video}
 					id={active ? "myVideo" : undefined}
@@ -235,10 +258,7 @@ function MediaLayer({
 					loop
 					playsInline
 					preload="auto"
-					onClick={() => {
-						if (active && sound.enabled && sound.unmuteOnVideoClick && muted)
-							void toggleSound();
-					}}
+
 				/>
 			) : (
 				<img

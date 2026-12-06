@@ -207,6 +207,7 @@ func main() {
 	controller.InitUpgrader()
 	controller.StartConnectivityAutomation()
 	controller.StartLatencyAutomation()
+	controller.StartLinkAtlas()
 	controller.StartNetworkInsightAutomation()
 	singleton.StartTelegramMenus()
 

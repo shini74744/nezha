@@ -25,7 +25,18 @@ export const fetchMonitor = async (server_id: number, period?: MonitorPeriod, si
  return data;
 };
 export const fetchService = (): Promise<ServiceResponse> => requestJson("/api/v1/service");
-export const fetchSetting = (): Promise<SettingResponse> => requestJson("/api/v1/setting");
+declare global {
+ interface Window { atlasEntrySettings?: Promise<SettingResponse | null> }
+}
+export async function fetchSetting(): Promise<SettingResponse> {
+ const early = window.atlasEntrySettings;
+ if (early) {
+  delete window.atlasEntrySettings;
+  const data = await early;
+  if (data) return data;
+ }
+ return requestJson("/api/v1/setting");
+}
 export const fetchServerMetrics = async (server_id: number, metric: MetricType, period?: MetricPeriod, signal?: AbortSignal): Promise<ServerMetricsResponse> => {
  const data = await requestJson<ServerMetricsResponse>(`/api/v1/server/${server_id}/metrics?metric=${metric}${period ? `&period=${period}` : ""}`, signal);
  if (!Array.isArray(data.data?.data_points)) throw new Error("Invalid metric data");

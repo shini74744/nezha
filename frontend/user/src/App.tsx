@@ -1,3 +1,4 @@
+import { AtlasLoading } from "@/components/AtlasLoading";
 import { preloadableView } from "@/lib/preloadable-view";
 import { safeLocalStorage } from "@/lib/storage";
 import {AppearanceProvider} from "../../../appearance/site/context";
@@ -19,14 +20,16 @@ import { InjectContext } from "./lib/inject";
 import { fetchSetting } from "./lib/nezha-api";
 import { cn } from "./lib/utils";
 import ErrorPage from "./pages/ErrorPage";
-import Server from "./pages/Server";
+import ServerDetail from "./pages/ServerDetail";
+const { View: Server } = preloadableView(() => import("./pages/Server"));
+import { HomeConnecting } from "./components/HomeConnecting";
 import { RetainedServerList } from "./components/RetainedServerList";
-import CardPreview from "./pages/CardPreview";
+const { View: CardPreview } = preloadableView(() => import("./pages/CardPreview"));
 import {PaperChapter} from "../../../appearance/themes/paper/PaperChapter";
 
 const { View: DoraemonApp } = preloadableView(() => import("../../../appearance/themes/doraemon/App"));
+const { View: LinkAtlas } = preloadableView(() => import("@/pages/LinkAtlas"));
 const { View: NotFound } = preloadableView(() => import("./pages/NotFound"));
-import ServerDetail from "./pages/ServerDetail";
 
 // Route checker component
 const RouteChecker: React.FC = () => {
@@ -40,7 +43,8 @@ const toError = (error: unknown) => {
 
 const MainApp: React.FC = () => {
 	const isServerList = !!useMatch({ path: "/", end: true });
-	const { data: settingData, error } = useQuery({
+	const isAtlas = !!useMatch("/link-atlas");
+	const { data: settingData, isPending, error } = useQuery({
 		queryKey: ["setting"],
 		queryFn: () => fetchSetting(),
 		refetchOnMount: true,
@@ -92,7 +96,7 @@ const MainApp: React.FC = () => {
 	return (
 		<ErrorBoundary>
 <AppearanceProvider raw={settingData?.data?.config?.appearance_config}>
-<NativeEffects/>
+<NativeEffects atlas={isAtlas}/>
 			{/* 固定定位的背景层 */}
 			{customBackgroundImage && (
 				<div
@@ -126,8 +130,9 @@ const MainApp: React.FC = () => {
 					<Header />
                     {import.meta.env.VITE_THEME_VARIANT === "paper" && <PaperChapter/>}
 					<DashCommand />
-					<RetainedServerList active={isServerList}><Server backendError={initialBackendError} /></RetainedServerList>
+					<RetainedServerList active={isServerList}><Suspense fallback={isServerList ? <HomeConnecting language={settingData?.data?.config?.language} pending={isPending} /> : null}><Server backendError={initialBackendError} /></Suspense></RetainedServerList>
 					<Routes>
+                        <Route path="/link-atlas" element={<Suspense fallback={<AtlasLoading />}><LinkAtlas/></Suspense>}/>
 						<Route
 							path="/"
 							element={null}
@@ -150,7 +155,7 @@ const MainApp: React.FC = () => {
 							}
 						/>
 					</Routes>
-					<Footer />
+					<Footer hideNetwork={isAtlas} />
 				</main>
 			</div>
 		</AppearanceProvider>

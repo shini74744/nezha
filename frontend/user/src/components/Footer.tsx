@@ -8,12 +8,12 @@ import type React from "react";
 import { useTranslation } from "react-i18next";
 import { fetchSetting } from "@/lib/nezha-api";
 
-const Footer: React.FC = () => {
+const Footer: React.FC<{hideNetwork?: boolean}> = ({hideNetwork = false}) => {
 const nativeFooter=useFeature('footer');
 const footerIP=useFeature('footerIP');
 const layout=useAppearanceLayout(), sponsorFeature=useFeature("sponsor");
 const desktop = !isTouchDevice();
-const networkEnabled=footerIP.enabled && desktop && isBuiltInFooterURL(footerIP.url);
+const networkEnabled=!hideNetwork && footerIP.enabled && desktop && isBuiltInFooterURL(footerIP.url);
 const networkSlot=nativeFooter.enabled && networkEnabled;
 	const { t } = useTranslation();
 	const isMac = /macintosh|mac os x/i.test(navigator.userAgent);

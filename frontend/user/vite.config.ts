@@ -42,6 +42,52 @@ export default defineConfig(({ mode }) => ({
 	},
 	plugins: [
 		react(),
+        {
+            name: "link-atlas-first-paint",
+            apply: "build",
+            buildStart() {
+                if (mode !== "doraemon") this.emitFile({type:"chunk",id:path.resolve(__dirname,"src/lib/atlas-entry-appearance.ts"),name:"atlas-entry-appearance",preserveSignature:"strict"});
+            },
+            generateBundle: {
+                order: "post",
+                handler(_, bundle) {
+                    const entry = bundle["index.html"];
+                    if (!entry || entry.type !== "asset") this.error("Missing frontend entry HTML");
+                    const camera = fs.readFileSync(path.resolve(__dirname, "src/lib/atlas-viewport.js"), "utf8").replace(/^export function bindAtlasViewport/m, "function bindAtlasViewport");
+                    const routing = fs.readFileSync(path.resolve(__dirname, "src/lib/atlas-routing.js"), "utf8").replace(/^export /gm, "");
+                    const flow = fs.readFileSync(path.resolve(__dirname, "src/lib/atlas-flow.js"), "utf8").replace(/^export /gm, "");
+                    const gridCss = fs.readFileSync(path.resolve(__dirname, "src/pages/atlas-grid.css"), "utf8");
+                    const loadingCss = fs.readFileSync(path.resolve(__dirname, "src/components/atlas-loading.css"), "utf8");
+                    const boot = fs.readFileSync(path.resolve(__dirname, "atlas-first-paint.html"), "utf8").replace("/*__ATLAS_LOADING_CSS__*/", () => loadingCss).replace("/*__ATLAS_GRID_CSS__*/", () => gridCss).replace("/*__ATLAS_VIEWPORT__*/", () => camera).replace("/*__ATLAS_ROUTING__*/", () => routing).replace("/*__ATLAS_FLOW__*/", () => flow);
+                    const assets: string[] = [];
+                    let html = String(entry.source).replace(/<script\b[^>]*\btype="module"[^>]*\bsrc="[^"]+"[^>]*><\/script>|<link\b[^>]*\brel="(?:modulepreload|stylesheet)"[^>]*>/gi, tag => {
+                        assets.push(tag); return "";
+                    });
+                    const atlas = Object.values(bundle).find(chunk => chunk.type === "chunk" && chunk.facadeModuleId?.endsWith("/pages/LinkAtlas.tsx"));
+                    if (atlas?.type === "chunk") {
+                        assets.unshift('<link rel="modulepreload" crossorigin fetchpriority="high" href="/' + atlas.fileName + '">');
+                        for (const css of atlas.viteMetadata?.importedCss ?? []) {
+                            assets.unshift('<link rel="preload" as="style" crossorigin fetchpriority="high" href="/' + css + '">');
+                        }
+                    }
+                    // Let the parser start local assets before the inline fallback and public snapshot arrive.
+                    const early = assets.filter(tag => /\brel="(?:modulepreload|preload)"/i.test(tag));
+                    const entrySrc = assets.find(tag => tag.startsWith("<script"))?.match(/\bsrc="([^"]+)"/)?.[1];
+                    if (entrySrc) early.unshift('<link rel="modulepreload" crossorigin fetchpriority="high" href="' + entrySrc + '">');
+                    const siteCss = assets.find(tag => tag.includes('rel="stylesheet"') && tag.includes('href="/assets/'))?.match(/\bhref="([^"]+)"/)?.[1];
+                    if (siteCss) early.unshift('<link rel="preload" as="style" crossorigin fetchpriority="high" href="' + siteCss + '">');
+                    const settings = '<script>window.atlasEntrySettings=fetch("/api/v1/setting",{priority:"high"}).then(r=>r.ok?r.json():null).then(v=>v?.success!==false&&v?.data?.config?v:null).catch(()=>null)</script>';
+                    const appearance = Object.values(bundle).find(chunk => chunk.type === "chunk" && chunk.name === "atlas-entry-appearance");
+                    const appearanceScript = appearance?.type === "chunk" ? '<script>Promise.all([window.atlasEntrySettings,import("/' + appearance.fileName + '")]).then(([settings,entry])=>entry.prepareEntry(settings)).catch(()=>{})</script>' : '';
+                    html = html.replace("<head>", "<head>" + settings + appearanceScript);
+                    html = html.replace("</head>", () => early.join("\n") + "\n</head>");
+                    const root = /<div id="root"[^>]*><\/div>/;
+                    if (!assets.some(tag => tag.startsWith("<script")) || !root.test(html)) this.error("Invalid frontend bootstrap");
+                    html = html.replace(root, mount => '<template id="atlas-enhance-assets">' + assets.filter(tag => !early.includes(tag)).join("\n") + "</template>" + boot.replace("</main>", () => "</main>" + mount));
+                    this.emitFile({type:"asset", fileName:"link-atlas.html", source:html});
+                },
+            },
+        },
 		{
 			name: "doraemon-html",
 			generateBundle() {

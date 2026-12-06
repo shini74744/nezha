@@ -10,7 +10,9 @@ private deployment fixtures and local TLS certificates are intentionally exclude
 - Full custom binary: see the root README and `script/build-custom.sh`.
 - User dev server uses HTTP unless both local `.cert/key.pem` and `.cert/cert.pem` exist.
 
-## Dashboard overview (v0.0.43)
+## Dashboard overview (v0.0.44)
+
+The server count card opens the link atlas from a 40 px icon on desktop and mobile. The canvas and link list support inspecting individual hops and relay paths. [配置与延迟读数](../docs/link-atlas.md)
 
 The four base cards and the enabled resource cards appear as soon as their data is available. Connection counts, CPU load filters, Swap and disk I/O views continue to update in place. Administrators choose which resource cards appear and in what order. Visitors can sort by TCP or UDP connection count and cycle through disk usage, read rate and write rate.
 

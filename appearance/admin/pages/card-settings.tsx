@@ -1,3 +1,4 @@
+import LinkAtlasSettings from "@/components/LinkAtlasSettings"
 import { useAdminConfirm } from "@/components/ui/admin-confirm"
 import { FetcherMethod, fetcher } from "@/api/api"
 import LatencySettings from "@/components/LatencySettings"
@@ -205,12 +206,14 @@ export default function CardSettings() {
                 </div>
             </div>
             <DetectionPrioritySettings />
-            <TabsList aria-label="卡片分类">
+            <TabsList aria-label="卡片分类" className="h-auto flex-wrap">
                 <TabsTrigger value="connectivity">连通性</TabsTrigger>
                 <TabsTrigger value="bgp">BGP</TabsTrigger>
                 <TabsTrigger value="return-route">回程</TabsTrigger>
                         <TabsTrigger value="latency">延迟</TabsTrigger>
+            <TabsTrigger value="link-atlas">链路星图</TabsTrigger>
             </TabsList>
+            <TabsContent forceMount value="link-atlas" className="data-[state=inactive]:hidden">{category==="link-atlas" && <LinkAtlasSettings/>}</TabsContent>
             <TabsContent value="latency" forceMount className="data-[state=inactive]:hidden"><LatencySettings /></TabsContent>
                     <TabsContent value="return-route" forceMount className="data-[state=inactive]:hidden"><ReturnRouteSettings /></TabsContent>
             <TabsContent value="bgp" forceMount className="data-[state=inactive]:hidden">

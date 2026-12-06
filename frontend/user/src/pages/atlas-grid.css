@@ -1,0 +1,44 @@
+/* Both paints use the same world-space grid as node dragging. */
+.atlas-dot-grid {
+  --atlas-fault: #c72e45;
+  --atlas-warning: #c26b14;
+  --cell: calc(var(--atlas-step, 19px) * var(--atlas-scale, 1));
+  --grid-left: calc(var(--atlas-origin-x, 0px) - var(--cell) / 2);
+  --grid-top: calc(var(--atlas-origin-y, 0px) - var(--cell) / 2);
+  --guide-dot: radial-gradient(circle, var(--guide-ink) .85px, transparent 1.3px);
+  --grid-ink: rgba(63, 99, 133, .26);
+  --guide-ink: #bd4856;
+  background-image: radial-gradient(circle, var(--a-grid, var(--grid-ink)) .85px, transparent 1.3px);
+  background-size: var(--cell) var(--cell);
+  background-position: var(--grid-left) var(--grid-top);
+}
+.dark .atlas-dot-grid {
+  --grid-ink: rgba(155, 184, 211, .24);
+  --guide-ink: #fa8592;
+  --atlas-fault: #ff7185;
+  --atlas-warning: #ffae55;
+}
+
+/* The first two lattice rows below the headings are at y = 2 and 3 cells. */
+.atlas-dot-grid::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--atlas-origin-y, 0px) + 1.5 * var(--cell));
+  height: calc(2 * var(--cell));
+  background-image: var(--guide-dot);
+  background-size: var(--cell) var(--cell);
+  background-position: var(--grid-left) 0;
+  pointer-events: none;
+}
+
+.atlas-grid-columns { position: absolute; inset: 0; pointer-events: none; }
+.atlas-grid-columns i {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--grid-left) + var(--guide-x) * var(--atlas-scale, 1));
+  width: var(--cell);
+  background-image: var(--guide-dot);
+  background-size: var(--cell) var(--cell);
+  background-position: 0 var(--grid-top);
+}

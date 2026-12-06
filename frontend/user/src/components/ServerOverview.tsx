@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { EditorButton, RateEditor } from "./RateEditor";
 import { useNetworkTypeMotion } from "./use-network-type-motion";
 import { useRateEditor } from "./rate-editor-model";
-import {useRef} from "react";
+import { useRef, type ReactNode } from "react";
 import {createFiveTapGate} from "@/lib/five-tap";
 import {useFeature} from "@appearance/site/context";
 import {NativeSpeed} from "@appearance/site/widgets";
@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import NumericText from "./NumericText";
 
 type ServerOverviewProps = {
+	atlasEntry?: ReactNode;
 	onToggleDisplayHidden?: () => void;
 	displayHiddenExpanded?: boolean;
 	online: number;
@@ -32,6 +33,7 @@ type ServerOverviewProps = {
 };
 
 export default function ServerOverview({
+	atlasEntry,
 	onToggleDisplayHidden,
 	displayHiddenExpanded = false,
 	online,
@@ -56,13 +58,13 @@ export default function ServerOverview({
 					setStatus("all");
 				}}
 				className={cn(
-					"group cursor-pointer transition-all hover:ring-blue-500 dark:hover:ring-blue-600",
+					"relative group cursor-pointer transition-all hover:ring-blue-500 dark:hover:ring-blue-600",
 					{
 						"bg-card/70": customBackgroundImage,
 					},
 				)}
 			>
-				<CardContent className="flex h-full items-center px-6 py-3">
+				<CardContent className="flex h-full items-center px-6 py-3" style={{ paddingInlineEnd: 43 }}>
 					<section className="flex flex-col gap-1">
 						<p className="text-sm font-medium md:text-base">
 							{t("serverOverview.totalServers")}
@@ -75,6 +77,7 @@ export default function ServerOverview({
 						</div>
 					</section>
 				</CardContent>
+				{atlasEntry}
 			</Card>
 			<Card
 				onClick={() => {

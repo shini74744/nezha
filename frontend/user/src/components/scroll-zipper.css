@@ -1,0 +1,40 @@
+.atlas-zipper {
+  display: none;
+  position: absolute;
+  inset-block: 0;
+  inline-size: 1rem;
+  user-select: none;
+  -webkit-user-select: none;
+  color: var(--a-accent);
+  --zip-split: calc(var(--zip-offset, 0px) + 6px);
+}
+.atlas-zip-chain {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+}
+.atlas-zip-open {height: var(--zip-split)}
+.atlas-zip-meshed {y: var(--zip-split)}
+.atlas-zip-thumb {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 28px;
+  display: grid;
+  justify-items: center;
+  transform: translateY(var(--zip-offset, 0px));
+  touch-action: none;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+}
+.atlas-zip-thumb svg {
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px var(--a-bg));
+}
+.atlas-zip-thumb[data-dragging] {cursor: grabbing}
+.atlas-zip-thumb:focus-visible {outline: 1px solid currentColor; outline-offset: -1px; border-radius: 4px}

@@ -4,6 +4,7 @@ import {FeatureScope} from "./scope";
 import {BackgroundMedia} from "./background-media";
 import {setBackgroundPeakCut} from "./background-state";
 import {matchesRegion,selectBackground,type Media} from "./background-config";
+import {entryWallpaper} from "./entry-wallpaper";
 import {getBackgroundLoad,type BackgroundLoad} from "./background-load";
 type Selection={items:Media[];key:string;label:string;index:number;load:BackgroundLoad};
 export function NativeBackground(){
@@ -25,7 +26,7 @@ export function NativeBackground(){
    setBackgroundPeakCut(plan.peak);
    if(signature===previous)return;
    previous=signature;
-   const start=Math.floor(Math.random()*plan.media.length);
+   const start=entryWallpaper(key)?.index ?? Math.floor(Math.random()*plan.media.length);
    const items=plan.media.slice(start).concat(plan.media.slice(0,start));
    setSelection(s=>s?.key===key?{...s,load}:{items,key,label:plan.label,index:0,load});
    setNotice(f.showScheduleNotice&&plan.key.startsWith("schedule:")?plan.label:"");

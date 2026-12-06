@@ -1901,3 +1901,16 @@ html:not(.dark) .dora-traffic .nz-traffic-info > span {
  color:color-mix(in srgb,var(--dora-rate-color) 40%,white);
 }
 .dora-theme [data-dora-rate-color] .dora-rate-unit { color:inherit; }
+
+.dora-stat-grid > .dora-stat:first-child { grid-area:1 / 1; }
+.dora-stat-grid > .dora-stat:first-child > span { padding-inline-end:30px; }
+.dora-stat-grid > .overview-atlas-link {
+ grid-area:1 / 1;
+ position:relative;
+ inset:auto;
+ transform:none;
+ align-self:center;
+ justify-self:end;
+ margin-inline-end:3px;
+ color:var(--dora-ink);
+}

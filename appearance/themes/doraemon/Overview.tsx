@@ -116,6 +116,7 @@ export function DoraemonOverview(
 						<tile.icon className="dora-stat-watermark" aria-hidden="true" />
 					</button>
 				))}
+				{p.atlasEntry}
 			</div>
 			{p.map}
 			<button

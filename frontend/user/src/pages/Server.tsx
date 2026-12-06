@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useHomeCardLive, useHomeListActive } from "@/context/home-list-active";
 import { alignVisibleProviderLogos } from "@/components/ProviderLogo";
 import { useServerGridSizing } from "@/hooks/use-server-grid-sizing";
@@ -25,7 +26,7 @@ import { visibleResourceCards } from "@appearance/shared/resource-cards";
 import { useDoraResourceCards } from "@appearance/themes/doraemon/Appearance";
 import { cpuBandFor, type CpuView } from "@/components/CpuDistribution";
 import GroupSwitch from "@/components/GroupSwitch";
-import { Loader } from "@/components/loading/Loader";
+import { HomeConnecting } from "@/components/HomeConnecting";
 import ServerCard from "@appearance/cards/ServerCard";
 import ServerCardInline from "@appearance/cards/ServerCardInline";
 import { warmDetailCharts } from "@/lib/detail-modules";
@@ -42,6 +43,26 @@ import { useWebSocketContext } from "@/hooks/use-websocket-context";
 import { fetchServerGroup, fetchService, fetchSetting } from "@/lib/nezha-api";
 import { cn } from "@/lib/utils";
 import type { NezhaServer, ServerGroup } from "@/types/nezha-api";
+
+function AtlasEntry() {
+	return (
+		<Link to="/link-atlas" className="overview-atlas-link" aria-label="链路星图" title="链路星图"
+			onClick={(event) => event.stopPropagation()}>
+			<svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none">
+				<path d="M3.2 16.8 8.7 11l.2-6M8.7 11l5.7 3.3 5.7-8.5M14.4 14.3l3.4 5"
+					stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" />
+				<g fill="currentColor">
+					<circle cx="3.2" cy="16.8" r="1.65" />
+					<circle cx="8.7" cy="11" r="1.85" />
+					<circle cx="8.9" cy="5" r="1.45" />
+					<circle cx="14.4" cy="14.3" r="1.65" />
+					<circle cx="17.8" cy="19.3" r="1.45" />
+					<path d="M20.1 2.3q.45 2.9 3.25 3.5-2.8.5-3.25 3.45-.65-2.95-3.35-3.45 2.7-.6 3.35-3.5Z" />
+				</g>
+			</svg>
+		</Link>
+	);
+}
 
 type PreparedServer = {
 	online: boolean;
@@ -575,6 +596,10 @@ export default function Servers({
 		clearTimeout(finishSort.current);
 		const grid = serverGrid.current;
 		if (!grid) return;
+		if (window.matchMedia("(max-width: 767px)").matches) {
+			if (grid.hasAttribute("data-changing-order")) grid.removeAttribute("data-changing-order");
+			return;
+		}
 		if (open) {
 			markDistantSortCards(grid);
 			grid.setAttribute("data-changing-order", "");
@@ -628,17 +653,7 @@ export default function Servers({
 
 	if (!nezhaWsData) {
 		if (presentation) return <presentation.Loading />;
-		const loadingLanguage = safeLocalStorage.getItem("language")
-			|| displaySettings?.data?.config?.language
-			|| import.meta.env.VITE_HOME_LOADING_LANGUAGE;
-		return (
-			<div data-home-pending className="flex flex-col items-center min-h-96 justify-center">
-				<div className="font-semibold flex items-center gap-2 text-sm">
-					<Loader visible={true} />
-					{(loadingLanguage || !displaySettingsLoading) && t("info.websocketConnecting", { lng: loadingLanguage })}
-				</div>
-			</div>
-		);
+		return <HomeConnecting language={displaySettings?.data?.config?.language} pending={displaySettingsLoading} />;
 	}
 
 	const hasServers = nezhaWsData.servers.length > 0;
@@ -648,6 +663,7 @@ export default function Servers({
 		<div data-parked-home={homeActive ? undefined : ""} aria-hidden={homeActive ? undefined : true} inert={!homeActive} className="mx-auto w-full max-w-5xl px-0">
 			<Activity mode={homeActive ? "visible" : "hidden"}>
 			<Overview
+				atlasEntry={<AtlasEntry />}
                 map={presentation && hasServers && showMap === "1" ? <MapView now={nezhaWsData.now} serverList={nezhaWsData.servers}/> : undefined}
                 displayHiddenExpanded={!!showDisplayHidden}
                 onToggleDisplayHidden={() => {

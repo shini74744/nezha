@@ -1,9 +1,7 @@
 import { preloadableView } from "@/lib/preloadable-view";
 import { useLoginUser } from "@/hooks/use-login-user";
 import { useNetworkCardView } from "@/hooks/use-network-card-view";
-import ServerLatency from "@/components/ServerLatency";
-import ServerReturnRoute from "@/components/ServerReturnRoute";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
@@ -20,10 +18,12 @@ import { useStableDetailViewport } from "@/hooks/use-stable-detail-viewport";
 import { Separator } from "@/components/ui/separator";
 import { useWebSocketContext } from "@/hooks/use-websocket-context";
 import { formatNezhaInfo } from "@/lib/utils";
+const { View: ServerLatency } = preloadableView(() => import("@/components/ServerLatency"));
+const { View: ServerReturnRoute } = preloadableView(() => import("@/components/ServerReturnRoute"));
 const { View: OfflineServerDetail } = preloadableView(async () => ({default: (await import("@/components/OfflineServerDetail")).OfflineServerDetail}));
 
 export default function ServerDetail() {
-	useEffect(() => {
+	useLayoutEffect(() => {
 		window.scrollTo({ top: 0, left: 0, behavior: "instant" });
 	}, []);
 

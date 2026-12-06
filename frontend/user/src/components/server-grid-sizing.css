@@ -23,13 +23,12 @@
 	pointer-events: none;
 }
 
-@media (max-width: 767px) {
-	.server-card-list[data-size-cards][data-returning] > [data-server-card][data-card-sized] {
+@media screen and (max-width: 767px) {
+	/* In one column the measured height belongs to the card itself. Keep it
+	   across reorders so leaving the menu does not lay out every offscreen row. */
+	.server-card-list[data-size-cards] > [data-server-card][data-card-sized] {
 		content-visibility: auto;
-		contain-intrinsic-block-size: var(--server-card-content-height);
-	}
-	.server-card-list[data-size-cards][data-returning] > [data-card-sized]:is(:hover, :focus-within) {
-		content-visibility: visible;
+		contain-intrinsic-block-size: auto var(--server-card-content-height);
 	}
 }
 

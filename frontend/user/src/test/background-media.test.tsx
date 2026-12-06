@@ -63,6 +63,38 @@ it("does not reveal until image decoding completes, then reuses the loaded node"
 	act(() => vi.advanceTimersByTime(500));
 	expect(phase(image)).toBe("visible");
 });
+it("adopts the atlas first-paint image without fetching a random wallpaper a second time", async () => {
+	const media = img("early");
+	const element = document.createElement("img");
+	element.src = media.src;
+	document.body.append(element);
+	window.atlasEntryWallpaper = { key: "desktop", index: 0, element };
+	const view = render(ui(media));
+	expect(view.container.querySelector("img")).toBe(element);
+	expect(window.atlasEntryWallpaper).toBeUndefined();
+	await load(element);
+	expect(phase(element)).toBe("revealing");
+	view.unmount();
+	expect(element.isConnected).toBe(false);
+});
+
+it("keeps a visible first-paint video and its sound control through handoff", async () => {
+	const element = document.createElement("video");
+	element.src = movie.src;
+	element.muted = true;
+	element.setAttribute("data-entry-loaded", "");
+	Object.defineProperty(element, "readyState", { value: 3 });
+	document.body.append(element);
+	window.atlasEntryWallpaper = { key: "desktop", index: 0, element };
+	const view = render(ui(movie));
+	await act(async () => { fireEvent.loadedData(element); });
+	expect(view.container.querySelector("video")).toBe(element);
+	expect(phase(element)).toBe("visible");
+	expect(element.id).toBe("myVideo");
+	view.unmount();
+	expect(element.isConnected).toBe(false);
+});
+
 it("keeps the previous image until the replacement is ready and finishes revealing", async () => {
 	const view = render(ui(img("first")));
 	const first = view.container.querySelector("img")!;

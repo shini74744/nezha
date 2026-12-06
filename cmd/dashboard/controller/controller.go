@@ -96,6 +96,8 @@ func routers(r *gin.Engine, frontendDist fs.FS) {
 	optionalAuthMw := utils.IfOr(singleton.Conf.ForceAuth, authMw, patOrFallbackAuthMiddleware(patMw, fallbackAuthMw))
 
 	optionalAuth := api.Group("", optionalAuthMw, frontendPasswordGate())
+	optionalAuth.GET("/link-atlas/history", restScopeMiddleware(model.ScopeInventoryRead), commonHandler(getAtlasHistory))
+	optionalAuth.GET("/link-atlas", restScopeMiddleware(model.ScopeInventoryRead), commonHandler(getLinkAtlas))
 	optionalAuth.GET("/ws/server", restScopeMiddleware(model.ScopeInventoryRead), commonHandler(serverStream))
 	optionalAuth.GET("/server-group", restScopeMiddleware(model.ScopeInventoryRead), commonHandler(listServerGroup))
 
@@ -178,6 +180,8 @@ func routers(r *gin.Engine, frontendDist fs.FS) {
 	auth.GET("/agent-credentials/unused", patForbidden, pCommonHandler(listUnusedAgentCredentials))
 	auth.POST("/agent-credentials/reuse", patForbidden, commonHandler(reuseUnusedAgentCredential))
 	auth.POST("/agent-credentials/delete", patForbidden, commonHandler(deleteUnusedAgentCredential))
+	auth.GET("/setting/link-atlas", patForbidden, adminHandler(getAtlasSettings))
+	auth.PUT("/setting/link-atlas", patForbidden, adminHandler(saveAtlasSettings))
 	auth.GET("/agent-credentials/migrations", restScopeMiddleware(model.ScopeAdminAll), adminHandler(listAgentCredentialMigrations))
 	auth.POST("/agent-credentials/migrate", restScopeAllOf(model.ScopeAdminAll, model.ScopeServerExec), adminHandler(migrateAgentCredentials))
 	auth.GET("/waf/credentials", restScopeMiddleware(model.ScopeAdminAll), pAdminHandler(listRejectedAgentCredentials))
@@ -507,7 +511,7 @@ func fallbackToFrontend(frontendDist fs.FS) func(*gin.Context) {
 		if !ok {
 			return false
 		}
-		if serveStatisticsHTML(c, templateRoot, name, readSeeker, customStatusCode) {
+		if serveAtlasFirstPaint(c, name, readSeeker, customStatusCode) || serveStatisticsHTML(c, templateRoot, name, readSeeker, customStatusCode) {
 			return true
 		}
 		http.ServeContent(utils.NewGinCustomWriter(c, customStatusCode), c.Request, name, fileStat.ModTime(), readSeeker)
@@ -546,6 +550,7 @@ func fallbackToFrontend(frontendDist fs.FS) func(*gin.Context) {
 	frontendPageUrlRegistry := []*regexp.Regexp{
 		// official user frontend
 		regexp.MustCompile(`^/$`),
+		regexp.MustCompile(`^/link-atlas/?$`),
 		regexp.MustCompile(`^/server/\d*$`),
 		// backend frontend
 		regexp.MustCompile(`^/dashboard/$`),
@@ -627,6 +632,9 @@ func fallbackToFrontend(frontendDist fs.FS) func(*gin.Context) {
 			return
 		}
 		if serveStatisticsScript(c) {
+			return
+		}
+		if strings.TrimSuffix(c.Request.URL.Path, "/") == "/link-atlas" && checkLocalFileOrFs(c, frontendDist, singleton.Conf.UserTemplate, "link-atlas.html", http.StatusOK) {
 			return
 		}
 		stripPath := strings.TrimPrefix(c.Request.URL.Path, "/")

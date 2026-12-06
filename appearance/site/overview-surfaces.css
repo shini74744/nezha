@@ -123,3 +123,20 @@ html.dark:not([data-theme-variant="paper"]) [data-server-card] [data-network-dir
 
 .nz-network-legend {max-height:124px;overflow-y:auto;overscroll-behavior:contain;padding-inline:4px}
 .nz-network-legend:focus-visible {outline:2px solid #60a5fa;outline-offset:2px}
+
+.overview-atlas-link {
+ position:absolute;
+ z-index:1;
+ inset-inline-end:3px;
+ top:50%;
+ transform:translateY(-50%);
+ display:grid;
+ place-items:center;
+ width:44px;
+ height:44px;
+ color:inherit;
+ border-radius:8px;
+}
+.overview-atlas-link svg { opacity:.85; }
+.overview-atlas-link:is(:hover,:focus-visible) svg { opacity:1; }
+.overview-atlas-link:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }

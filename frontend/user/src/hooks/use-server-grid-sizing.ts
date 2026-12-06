@@ -20,7 +20,7 @@ function trackCompactCards(grid: HTMLElement) {
 			if (card.style.getPropertyValue("--server-card-content-height") !== value) {
 				card.style.setProperty("--server-card-content-height", value);
 			}
-			card.setAttribute("data-card-sized", "");
+			if (!card.hasAttribute("data-card-sized")) card.setAttribute("data-card-sized", "");
 		}
 	});
 	const observe = (node: Node) => {

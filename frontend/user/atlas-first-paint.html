@@ -1,0 +1,302 @@
+<style>
+/*__ATLAS_GRID_CSS__*/
+/*__ATLAS_LOADING_CSS__*/
+#atlas-firstpaint [hidden]{display:none!important}
+#atlas-firstpaint{box-sizing:border-box;max-width:1480px;margin:clamp(12px,3vw,40px) auto;padding:0 16px;font:14px/1.5 system-ui,sans-serif;color:#19323c}
+#atlas-firstpaint .af-panel{background:#eef5f6;border:1px solid #bed2d6;border-radius:18px;overflow:hidden}
+#atlas-firstpaint .af-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;padding:7px 16px;flex-wrap:wrap;row-gap:3px;border-bottom:1px solid #bed2d6}
+#atlas-firstpaint .af-panel h1{font:650 22px/1.4 system-ui,sans-serif;margin:0}
+#atlas-firstpaint .af-panel header>div{display:flex;align-items:center;gap:12px;white-space:nowrap}#atlas-firstpaint .af-panel header a{display:inline-flex;align-items:center;min-height:32px}#atlas-firstpaint .af-panel header [data-count]{margin-inline-start:auto}
+@media(max-width:760px){#atlas-firstpaint .af-panel header{padding:5px 10px}#atlas-firstpaint .af-panel header>div{gap:7px}#atlas-firstpaint .af-panel header h1{font-size:19px}}
+#atlas-firstpaint .af-panel a{color:inherit;font-size:13px}#atlas-firstpaint .af-panel p{padding:24px;margin:0}
+#atlas-firstpaint .af-scroll{overflow:auto;max-height:65svh}#atlas-firstpaint .af-columns{display:flex;gap:30px;padding:16px;width:max-content}
+#atlas-firstpaint .af-columns{position:relative;align-items:stretch;gap:70px}#atlas-firstpaint .af-column{position:relative;width:154px;z-index:1}#atlas-firstpaint .af-wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;fill:none;stroke:#409d91;stroke-width:1.25}#atlas-firstpaint .af-node{box-sizing:border-box;height:54px;overflow:hidden;display:flex;align-items:center}#atlas-firstpaint .af-column{width:154px}#atlas-firstpaint h2{font-size:13px}
+#atlas-firstpaint .af-node{border:1px solid #bed2d6;border-radius:10px;padding:10px;margin:8px 0;background:#fff;overflow-wrap:anywhere}
+#atlas-firstpaint .af-links{padding:0 16px 16px;overflow:auto;max-height:22svh}
+#atlas-firstpaint .af-links details{margin:5px 0;padding:6px 0;border-top:1px solid #81999f45}
+#atlas-firstpaint .af-links summary{cursor:pointer;overflow-wrap:anywhere}#atlas-firstpaint .af-links .af-reading{display:inline-block;margin-inline-start:12px;font-variant-numeric:tabular-nums}
+#atlas-firstpaint .af-links .af-reading-detail{margin:4px 0;color:inherit}#atlas-firstpaint .af-retry{padding:4px 20px 12px;font-size:12px}
+.dark #atlas-firstpaint{color:#e3eef3}.dark #atlas-firstpaint .af-panel{background:#0a131b;border-color:#29404c}
+.dark #atlas-firstpaint .af-panel header,.dark #atlas-firstpaint .af-node{background:#11202b;border-color:#29404c}
+#atlas-firstpaint{--af-surface:rgba(245,249,252,.67);--af-card:rgba(255,255,255,.67);--af-line:#268c90;--af-peer:#7540b2}
+.dark #atlas-firstpaint{--af-surface:rgba(16,24,39,.77);--af-card:rgba(32,45,62,.72);--af-line:#72dfcd;--af-peer:#c49afa}
+#atlas-firstpaint .af-panel{background:var(--af-surface);backdrop-filter:blur(12px)}
+#atlas-firstpaint .af-panel header,#atlas-firstpaint .af-node{background:var(--af-card)}
+#atlas-firstpaint .af-columns{display:block;padding:0;min-width:100%}
+#atlas-firstpaint .af-column{position:absolute;top:0}
+#atlas-firstpaint h2{margin:16px 0 0}#atlas-firstpaint .af-node{position:absolute;width:154px;height:74px;margin:0}
+#atlas-firstpaint:not([hidden])~#root{visibility:hidden;height:0;overflow:hidden}
+
+#atlas-firstpaint .af-scroll{height:min(65svh,max(340px,var(--af-height,340px)));overflow-anchor:none;touch-action:none;overscroll-behavior:contain;scroll-behavior:auto;cursor:grab}
+#atlas-firstpaint .af-space{position:relative;overflow:clip;min-width:100%;min-height:100%}
+#atlas-firstpaint .af-columns{position:absolute;min-width:0;transform-origin:0 0}
+#atlas-firstpaint [data-panning]{cursor:grabbing;user-select:none}
+#atlas-firstpaint .af-panel header .af-view{display:inline-flex;gap:2px}
+#atlas-firstpaint .af-panel header .af-view[hidden]{display:none}
+#atlas-firstpaint .af-view button{font:inherit;color:inherit;background:var(--af-card);border:1px solid #81999f59;border-radius:8px;min-width:32px;min-height:28px;cursor:pointer}
+#atlas-firstpaint .af-branch-label{font:600 10px system-ui,sans-serif;fill:currentColor;stroke:var(--af-card);stroke-width:3;stroke-linejoin:round;paint-order:stroke;pointer-events:none}
+#atlas-firstpaint .af-relay-tag{margin-inline-start:auto;font-size:10px;border:1px solid currentColor;border-radius:4px;padding:0 3px}
+@keyframes af-fault-red {to {stroke:var(--atlas-fault)}}
+/* The document and React share the same atlas frame while the site mounts. */
+#atlas-firstpaint {max-width:none;padding:clamp(16px,2.6vw,40px);margin:0;color:inherit}
+#atlas-firstpaint[hidden]{display:none!important}
+#atlas-firstpaint .af-panel{max-width:1480px;margin:auto}
+.af-entry > :is(img,video) {position:fixed;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;visibility:hidden}
+.af-entry > :is(img,video)[data-entry-loaded] {visibility:visible}
+.af-entry[data-entry-mode="dark"] {color:#f1f5f9}
+.af-site {position:relative;max-width:1024px;margin:0 auto;display:flex;align-items:flex-start;min-height:clamp(88px,14svh,150px);font-weight:600}
+.af-site a {display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none}
+.af-site img {width:24px;height:24px;object-fit:contain}
+#atlas-firstpaint .atlas-head a{color:var(--a-dim);text-decoration:none}
+.af-status {margin:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
+.af-status::before {content:"";width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:af-spin .85s linear infinite}
+@keyframes af-spin {to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.af-status::before{animation:none}}
+.af-actions {display:flex;justify-content:center;gap:10px}
+.af-actions button {font:inherit;color:inherit;background:var(--a-panel);border:1px solid var(--a-line);border-radius:8px;padding:4px 10px;cursor:pointer;margin-top:10px}
+</style>
+<main id="atlas-firstpaint" aria-label="链路星图">
+ <div class="af-entry">
+  <div class="af-site"><a href="/"><img src="/apple-touch-icon.png" alt=""><span data-site-name></span></a></div>
+  <section class="atlas-shell" aria-label="链路星图">
+   <header class="atlas-head"><div><a class="atlas-back" href="/">← 返回首页</a><h1>链路星图</h1></div></header>
+   <div class="atlas-connecting"><p class="af-status" role="status">监控连接中</p>
+    <div class="af-actions"><button type="button" data-basic hidden>查看基础星图</button><button type="button" data-reload hidden>重新加载</button></div>
+   </div>
+  </section>
+ </div>
+ <div class="af-panel" hidden>
+  <header><div><a href="/">← 返回首页</a><h1>链路星图</h1></div><span data-count></span><div class="af-view" hidden><button data-atlas-view="out" aria-label="缩小画布">−</button> <button data-atlas-view="reset" aria-label="复位画布缩放">100%</button> <button data-atlas-view="in" aria-label="放大画布">＋</button></div></header>
+  <p role="status">正在加载星图…</p><div class="af-scroll" tabindex="0" aria-label="链路拓扑画布" hidden><div class="af-space atlas-dot-grid"><div class="atlas-grid-columns" aria-hidden="true"></div><div class="af-columns"></div></div></div><div class="af-links" hidden></div><div class="af-retry" role="status" aria-live="polite" hidden>正在重新连接，当前显示上次数据</div>
+ </div>
+</main>
+<script>
+(() => {
+  document.dispatchEvent(new Event("atlas:entry-mounted"));
+  const boot = document.getElementById("atlas-firstpaint");
+  /*__ATLAS_VIEWPORT__*/
+  /*__ATLAS_ROUTING__*/
+  /*__ATLAS_FLOW__*/
+  const routeLinks=createAtlasRouter();
+  const viewport=boot.querySelector(".af-scroll"), viewTools=boot.querySelector(".af-view");
+  let camera, flow, basic = false;
+  const guides = boot.querySelector(".atlas-grid-columns");
+  guides.parentElement.style.setProperty("--atlas-step",atlasGridStep+"px");
+  const panel = boot.querySelector(".af-panel"), loading = boot.querySelector(".af-entry");
+  const status = panel.querySelector('[role="status"]');
+  const controller = new AbortController();
+  const write = (parent, tag, text, cls) => {
+    const el = document.createElement(tag);
+    if (cls) el.className = cls;
+    el.textContent = text; parent.append(el); return el;
+  };
+  const retryHint = boot.querySelector(".af-retry");
+  const readingLabels = {not_enabled:"未启用",pending:"待测",offline:"离线",no_address:"无可互测地址",timeout:"超时",agent_timeout:"响应超时",query_disabled:"Agent 已禁用探测",stale:"等待新样本",unreachable:"不可达",error:"测量失败"};
+  function reading(sample) {
+    return sample?.status === "ok" && Number.isFinite(sample.ms) ? sample.ms.toFixed(1) + " ms" : (readingLabels[sample?.status] || "无结果");
+  }
+  function show(graph) {
+    if (!boot.isConnected) return;
+    const nodes = graph.nodes, links = graph.links, levels = graph.levels || [];
+    const grid = boot.querySelector(".af-columns"), lines = boot.querySelector(".af-links");
+    const expanded = new Set(Array.from(lines.querySelectorAll("details[open]"), row => row.dataset.link));
+    grid.replaceChildren(); guides.replaceChildren(); lines.replaceChildren(); status.hidden = false; retryHint.hidden = true;
+    viewport.hidden = !nodes.length; viewTools.hidden=!nodes.length; lines.hidden = true;
+    boot.querySelector("[data-count]").textContent = new Set(nodes.map(n => n.id)).size + " 台机器 · " + links.length + " 条链路";
+    if (!nodes.length) {
+      status.textContent = graph.enabled ? "暂无可见的星图节点" : "链路星图尚未启用";
+    } else {
+      status.hidden = true;
+      const xy = new Map();
+      const {via:relayNodes,segments:relayEdges}=atlasRelayIndex(graph.relays);
+      const groups=levels.map((_,i)=>nodes.filter(n=>n.level===i)), count=Math.max(1,...groups.map(g=>g.length));
+      let width=76+(levels.length-1)*236+154, height=68+count*105;
+      const headings = groups.map((group,i) => graph.heading_positions?.[i] ?? {x:atlasHeadingX(group,38+i*236),y:16});
+      const columns = levels.map((label,i) => {
+        const col = write(grid, "div", "", "af-column");
+        const {x,y}=headings[i];width=Math.max(width,x+192);height=Math.max(height,y+42);
+        write(guides,"i","").style.setProperty("--guide-x",atlasGuideColumn(x)+"px");
+        col.style.left=x+"px"; const heading=write(col, "h2", label); heading.style.marginTop=y+"px"; return col;
+      });
+      groups.forEach((group,i)=>group.forEach((node,j)=>{
+        const el=write(columns[i],"div",node.name+" · "+(node.online?"在线":"离线"),"af-node");
+        if(relayNodes.has(node.key))write(el,"small","中转","af-relay-tag");
+        const x=node.position?.x??38+i*236, y=node.position?.y??Math.round(56+(j+(count-group.length)/2)*105);
+        el.style.left=(x-headings[i].x)+"px";el.style.top=y+"px";
+        xy.set(node.key,{key:node.key,id:node.id,x,y,level:i});width=Math.max(width,x+154+(relayEdges.size?atlasRelayGutter:38));height=Math.max(height,y+74+(relayEdges.size?atlasRelayGutter:28));
+      }));
+      const layout=routeLinks(Array.from(xy.values()),links,relayEdges);
+      width=Math.max(width,Math.ceil(layout.right));height=Math.max(height,Math.ceil(layout.bottom));
+      grid.style.width=width+"px";grid.style.height=height+"px";
+      viewport.style.setProperty("--af-height",height+"px");
+      const svgNS="http://www.w3.org/2000/svg", svg=document.createElementNS(svgNS,"svg");
+      svg.setAttribute("class","af-wires"); svg.setAttribute("aria-hidden","true"); grid.prepend(svg);
+      const mask=document.createElementNS(svgNS,"mask");
+      mask.id="af-card-silhouettes";mask.setAttribute("maskUnits","userSpaceOnUse");
+      for(const [key,value] of Object.entries({x:0,y:0,width,height}))mask.setAttribute(key,String(value));
+      function rectangle(x,y,w,h,r,fill){
+        const rect=document.createElementNS(svgNS,"rect");
+        for(const [key,value] of Object.entries({x,y,width:w,height:h,rx:r,fill,stroke:"none"}))rect.setAttribute(key,String(value));
+        mask.append(rect);
+      }
+      rectangle(0,0,width,height,0,"white");
+      for(const p of xy.values())rectangle(p.x,p.y,154,74,10,"black");
+      const defs=document.createElementNS(svgNS,"defs"), wires=document.createElementNS(svgNS,"g");
+      defs.append(mask);wires.setAttribute("mask","url(#af-card-silhouettes)");svg.append(defs,wires);
+      installAtlasRelayMarkers(defs,"af");
+      const {paths,labels}=layout;
+      const labelLayer=document.createElementNS(svgNS,"g");
+      for (const {from,to,color,forward,reverse} of links) {
+        const path=paths.get(from+">"+to); if (!path) continue;
+        const same=xy.get(from).level===xy.get(to).level;
+        const line=document.createElementNS(svgNS,"path");
+        line.setAttribute("d",path);
+        const relay=relayEdges.has(from+">"+to);
+        const state=atlasWireState(forward?.status,reverse?.status);
+        line.style.stroke=color||(same?"var(--af-peer)":"var(--af-line)");
+        if(state==="bad") {
+          const wait=atlasFaultDeadline(forward,reverse)-(graph.observed_at||Date.now());
+          line.style.stroke=wait<0?"var(--atlas-fault)":"var(--atlas-warning)";
+          if(Number.isFinite(wait)&&wait>=0)line.style.animation="af-fault-red 0s "+(wait+1)+"ms forwards";
+        }
+        if(state!=="good")line.setAttribute("stroke-dasharray",state==="bad"?"5 4":"2 4");
+        const group=document.createElementNS(svgNS,"g"); group.append(line); wires.append(group);
+        if(relay){
+          if(state==="good"){const halo=line.cloneNode(false);halo.style.strokeWidth="6";halo.style.strokeOpacity=".2";group.prepend(halo)}
+          line.style.strokeWidth="2.2";line.setAttribute("marker-mid","url(#af-relay-arrow)");line.setAttribute("marker-start","url(#af-relay-socket)");line.setAttribute("marker-end","url(#af-relay-socket)");
+        }
+        const label=labels.get(from+">"+to);
+        if(label){const t=document.createElementNS(svgNS,"text");t.setAttribute("class","af-branch-label");t.setAttribute("x",label.x);t.setAttribute("y",label.y);t.setAttribute("text-anchor",label.anchor);t.textContent=label.text;t.dataset.branchKey=from+">"+to;labelLayer.append(t)}
+        if(state==="good"){
+          line.dataset.atlasFlow=atlasFlowKey(xy.get(from),xy.get(to),forward?.status==="not_enabled",relay);
+          const slot=document.createElementNS(svgNS,"g");slot.setAttribute("data-flow-slot","");slot.setAttribute("pointer-events","none");
+          slot.style.color=line.style.stroke; group.append(slot);
+        }
+      }
+      wires.append(labelLayer);
+      const names = new Map(nodes.map(n => [n.key,n.name]));
+      for (const l of links) if (names.has(l.from) && names.has(l.to)) {
+        const row=write(lines,"details",""), key=JSON.stringify([l.from,l.to]);
+        row.dataset.link=key; row.open=expanded.has(key);
+        const from=names.get(l.from), to=names.get(l.to), a=reading(l.forward), b=reading(l.reverse);
+        const summary=write(row,"summary",from+" → "+to);
+        write(summary,"span","→ "+a+"　← "+b,"af-reading");
+        write(row,"div",from+" → "+to+"　"+a,"af-reading-detail");
+        write(row,"div",to+" → "+from+"　"+b,"af-reading-detail");
+      }
+      lines.hidden = !lines.childElementCount;
+    }
+    flow.sync();
+    boot.dataset.state = "ready";
+  }
+  // The server may include an anonymous snapshot in a public page. Account data is
+  // always obtained by the interactive view through its session-scoped API.
+  const snapshot = /*__ATLAS_PUBLIC_SNAPSHOT__*/null;
+  // Authenticated HTML never contains private telemetry. While waiting for React
+  // fetch through the existing API, and invalidate outstanding responses on logout.
+  if (snapshot) boot.atlasPublicSnapshot = snapshot;
+  let generation = 0, timer = 0, channel;
+  function clearPreview() {
+    generation++; clearTimeout(timer); delete boot.dataset.state; retryHint.hidden = true;
+    for (const el of boot.querySelectorAll(".af-columns,.atlas-grid-columns,.af-links,[data-count]")) el.replaceChildren();
+    flow?.sync(); viewport.hidden = true; viewTools.hidden=true; boot.querySelector(".af-links").hidden = true;
+    status.hidden = false; status.textContent = "正在加载星图…";
+  }
+  async function refresh() {
+    const expected=++generation, attempt=new AbortController();
+    const cancel=()=>attempt.abort(), deadline=setTimeout(cancel,8000);
+    controller.signal.addEventListener("abort",cancel,{once:true});
+    try {
+      const response=await fetch("/api/v1/link-atlas",{credentials:snapshot ? "omit" : "same-origin",cache:"no-store",signal:attempt.signal});
+      if (response.status >= 500) throw Error("temporarily unavailable");
+      const body=response.ok && await response.json();
+      if (expected !== generation || !boot.isConnected) return;
+      if (body && body.success && body.data) show(body.data);
+      else clearPreview();
+    } catch {
+      if (expected === generation && boot.isConnected) {
+        if (snapshot && boot.dataset.state === "ready") retryHint.hidden=false;
+        else clearPreview();
+      }
+    } finally { clearTimeout(deadline); controller.signal.removeEventListener("abort",cancel); }
+    if (boot.isConnected && !controller.signal.aborted && !document.hidden) timer=setTimeout(refresh,4000);
+  }
+  function onSession() { delete boot.atlasPublicSnapshot; if (basic) { clearPreview(); if (!document.hidden) void refresh(); } }
+  function onStorage(e) { if (e.key === "ddnezha:session-ended") onSession(); }
+  function onVisible() { if (!basic) return; if (!snapshot) clearPreview(); else { generation++; clearTimeout(timer); } if (!document.hidden) void refresh(); }
+  window.addEventListener("storage",onStorage);
+  window.addEventListener("nezha:session-expired",onSession);
+  document.addEventListener("visibilitychange",onVisible);
+  try { channel=new BroadcastChannel("ddnezha:session-ended"); channel.onmessage=onSession; } catch {}
+  const basicButton = boot.querySelector("[data-basic]"), reloadButton = boot.querySelector("[data-reload]");
+  const offerBasic = () => { basicButton.hidden = false; };
+  // Recovery is available during a genuinely stalled download, inside the page.
+  const slowLoad = setTimeout(offerBasic, 12000);
+  const setting = window.atlasEntrySettings;
+  setting?.then(value => {
+    if (!boot.isConnected || !value?.data?.config) return;
+    boot.querySelector("[data-site-name]").textContent = value.data.config.site_name || "NEZHA";
+  });
+  function loadFailed() {
+    if (!boot.isConnected) return;
+    boot.hidden = false; loading.querySelector("p").textContent = "完整星图暂时未能加载";
+    offerBasic(); reloadButton.hidden = false;
+  }
+  reloadButton.onclick = () => location.reload();
+  basicButton.onclick = () => {
+    if (basic) return;
+    basic = true; loading.hidden = true; panel.hidden = false;
+    camera=bindAtlasViewport(viewport, boot.querySelector(".af-columns"), boot);
+    flow=bindAtlasFlow(viewport,"af");
+    if (boot.atlasPublicSnapshot) { show(boot.atlasPublicSnapshot); timer=setTimeout(refresh,4000); }
+    else void refresh();
+  };
+  let pendingStyles = 0, styleFailed = false;
+  window.addEventListener("vite:preloadError", loadFailed);
+  function enhance() {
+    const assets = document.getElementById("atlas-enhance-assets");
+    for (const old of assets.content.children) {
+      const el = document.createElement(old.tagName);
+      for (const {name,value} of old.attributes) el.setAttribute(name,value);
+      if (el.tagName === "LINK" && el.rel === "stylesheet") {
+        const local=new URL(el.href,location.href).origin===location.origin;
+        if (local) pendingStyles++;
+        el.media="print";
+        el.onload=() => { el.media="all"; if (local) { pendingStyles--; checkReady(); } };
+        el.onerror=() => { if (local) { pendingStyles--; styleFailed=true; loadFailed(); } };
+      }
+      if (el.tagName === "SCRIPT") el.addEventListener("error",loadFailed,{once:true});
+      document.head.append(el);
+    }
+    assets.remove();
+  }
+  let handoffTimer;
+  function checkReady() {
+    if (!boot.isConnected) return;
+    const onAtlas = location.pathname.replace(/\/$/,"") === "/link-atlas";
+    if (onAtlas && (pendingStyles || styleFailed)) return;
+    if (!document.querySelector('#root [data-atlas-ready="true"]') && onAtlas) {
+      // Reveal the real header, wallpaper and connecting state while telemetry is pending.
+      // Keep the boot element mounted so a lazy guest view can still consume its snapshot.
+      if (!basic && document.querySelector("#root [data-atlas-frame]")) boot.hidden = true;
+      return;
+    }
+    if(camera?.active()){clearTimeout(handoffTimer);handoffTimer=setTimeout(checkReady,100);return;}
+    const view=camera && !viewport.hidden ? camera.snapshot() : null;
+    camera?.dispose();flow?.dispose();clearTimeout(handoffTimer);clearTimeout(slowLoad);
+    window.removeEventListener("vite:preloadError",loadFailed);
+    observer.disconnect(); clearTimeout(timer); controller.abort(); channel?.close();
+    window.removeEventListener("storage",onStorage); window.removeEventListener("nezha:session-expired",onSession);
+    document.removeEventListener("visibilitychange",onVisible); boot.remove();
+    // A region change or navigation can pick a different background before transfer.
+    if(window.atlasEntryWallpaper) {
+      const unused=window.atlasEntryWallpaper;
+      setTimeout(()=>{if(window.atlasEntryWallpaper===unused) delete window.atlasEntryWallpaper;},8000);
+    }
+    if(view) document.querySelector("#root .atlas-scroll")?.dispatchEvent(new CustomEvent("atlas:restore",{detail:view}));
+  }
+  const observer = new MutationObserver(checkReady);
+  observer.observe(document.getElementById("root"), {childList:true,subtree:true,attributes:true,attributeFilter:["data-atlas-ready"]});
+  enhance();
+})();
+</script>

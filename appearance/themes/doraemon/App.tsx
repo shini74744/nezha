@@ -1,3 +1,4 @@
+import { AtlasLoading } from "@/components/AtlasLoading";
 import { preloadableView } from "@/lib/preloadable-view";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/storage";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import "./theme.css";
 import { beijingSky } from "./sky";
 
 import Detail from "@/pages/ServerDetail";
+const { View: LinkAtlas } = preloadableView(() => import("@/pages/LinkAtlas"));
 const { View: NotFound } = preloadableView(() => import("@/pages/NotFound"));
 const { View: ErrorPage } = preloadableView(() => import("@/pages/ErrorPage"));
 const presentation: ServerPresentation = {
@@ -179,6 +181,7 @@ export default function DoraemonApp() {
                                 </DoraemonTrafficProvider>
                             </RetainedServerList>
                             <Routes>
+                        <Route path="/link-atlas" element={<Suspense fallback={<AtlasLoading />}><LinkAtlas/></Suspense>}/>
                                 <Route path="/" element={null} />
 								<Route
 									path="/server/:id"

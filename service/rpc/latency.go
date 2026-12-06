@@ -35,6 +35,7 @@ var latencyWaiters sync.Map
 var latencySends = make(chan struct{}, 16)
 
 type latencyWaiter struct {
+	taskType uint64
 	serverID uint64
 	stream   pb.NezhaService_RequestTaskServer
 	result   chan *pb.TaskResult
@@ -74,56 +75,74 @@ func LatencyProbe(server *model.Server, selected ...[]connectivity.Target) conne
 		if err != nil {
 			return connectivity.Sample{Status: "dns_error"}
 		}
-		taskID := latencyTaskMask | latencyCounter.Add(1)
-		waiter := &latencyWaiter{serverID: id, stream: stream, result: make(chan *pb.TaskResult, 1)}
-		latencyWaiters.Store(taskID, waiter)
-		defer latencyWaiters.Delete(taskID)
-		select {
-		case latencySends <- struct{}{}:
-		case <-ctx.Done():
+		return agentLatencyTask(ctx, current, stream, model.TaskTypeTCPPing, address)
+	}
+}
+
+// PeerICMP uses the existing Agent ICMP task with a literal inventory address.
+func PeerICMP(parent context.Context, server *model.Server, address net.IP) connectivity.Sample {
+	if !latency.PublicIP(address) {
+		return connectivity.Sample{Status: "no_address"}
+	}
+	if !LatencyOnline(server) {
+		return connectivity.Sample{Status: "offline"}
+	}
+	ctx, cancel := context.WithTimeout(parent, 23*time.Second)
+	defer cancel()
+	return agentLatencyTask(ctx, server, server.GetTaskStream(), model.TaskTypeICMPPing, address.String())
+}
+
+func agentLatencyTask(ctx context.Context, current *model.Server, stream pb.NezhaService_RequestTaskServer, taskType uint64, address string) connectivity.Sample {
+	id, uuid, owner := current.ID, current.UUID, current.GetUserID()
+	taskID := latencyTaskMask | latencyCounter.Add(1)
+	waiter := &latencyWaiter{taskType: taskType, serverID: id, stream: stream, result: make(chan *pb.TaskResult, 1)}
+	latencyWaiters.Store(taskID, waiter)
+	defer latencyWaiters.Delete(taskID)
+	select {
+	case latencySends <- struct{}{}:
+	case <-ctx.Done():
+		return connectivity.Sample{Status: "agent_timeout"}
+	}
+	sent := make(chan error, 1)
+	go func() {
+		defer func() { <-latencySends }()
+		if ctx.Err() != nil {
+			sent <- ctx.Err()
+			return
+		}
+		if current.GetUserID() != owner || singleton.ServerIDReassignmentInProgress.Load() || singleton.IsDeletedServerUUID(uuid) {
+			sent <- model.ErrTaskStreamOffline
+			return
+		}
+		sent <- current.SendTaskOnStream(ctx, &pb.Task{Id: taskID, Type: taskType, Data: address}, stream)
+	}()
+	select {
+	case err := <-sent:
+		if ctx.Err() != nil {
 			return connectivity.Sample{Status: "agent_timeout"}
 		}
-		sent := make(chan error, 1)
-		go func() {
-			defer func() { <-latencySends }()
-			if ctx.Err() != nil {
-				sent <- ctx.Err()
-				return
-			}
-			if current.GetUserID() != owner || singleton.ServerIDReassignmentInProgress.Load() || singleton.IsDeletedServerUUID(uuid) {
-				sent <- model.ErrTaskStreamOffline
-				return
-			}
-			sent <- current.SendTaskOnStream(ctx, &pb.Task{Id: taskID, Type: model.TaskTypeTCPPing, Data: address}, stream)
-		}()
-		select {
-		case err := <-sent:
-			if ctx.Err() != nil {
-				return connectivity.Sample{Status: "agent_timeout"}
-			}
-			if err != nil {
-				return connectivity.Sample{Status: "offline"}
-			}
-		case <-ctx.Done():
+		if err != nil {
+			return connectivity.Sample{Status: "offline"}
+		}
+	case <-ctx.Done():
+		return connectivity.Sample{Status: "agent_timeout"}
+	}
+	select {
+	case result := <-waiter.result:
+		if ctx.Err() != nil {
 			return connectivity.Sample{Status: "agent_timeout"}
 		}
-		select {
-		case result := <-waiter.result:
-			if ctx.Err() != nil {
-				return connectivity.Sample{Status: "agent_timeout"}
-			}
-			current, ok := singleton.ServerShared.Get(id)
-			if !ok || current.UUID != uuid || current.GetUserID() != owner || current.GetTaskStream() != stream {
-				return connectivity.Sample{Status: "offline"}
-			}
-			return classifyLatencyResult(result)
-		case <-ctx.Done():
-			return connectivity.Sample{Status: "agent_timeout"}
+		current, ok := singleton.ServerShared.Get(id)
+		if !ok || current.UUID != uuid || current.GetUserID() != owner || current.GetTaskStream() != stream {
+			return connectivity.Sample{Status: "offline"}
 		}
+		return classifyLatencyResult(result)
+	case <-ctx.Done():
+		return connectivity.Sample{Status: "agent_timeout"}
 	}
 }
 func deliverLatencyResult(result *pb.TaskResult, reporterID uint64, stream pb.NezhaService_RequestTaskServer) bool {
-	if result == nil || result.GetType() != model.TaskTypeTCPPing || result.GetId()&latencyTaskMask == 0 {
+	if result == nil || (result.GetType() != model.TaskTypeTCPPing && result.GetType() != model.TaskTypeICMPPing) || result.GetId()&latencyTaskMask == 0 {
 		return false
 	}
 	raw, ok := latencyWaiters.Load(result.GetId())
@@ -131,7 +150,7 @@ func deliverLatencyResult(result *pb.TaskResult, reporterID uint64, stream pb.Ne
 		return true
 	}
 	waiter := raw.(*latencyWaiter)
-	if waiter.serverID != reporterID || waiter.stream != stream {
+	if waiter.taskType != result.Type || waiter.serverID != reporterID || waiter.stream != stream {
 		return true
 	}
 	// Copy only bounded diagnostic data. Never return raw Agent text/IPs to visitors.
@@ -170,6 +189,8 @@ func classifyLatencyResult(result *pb.TaskResult) connectivity.Sample {
 		return sample
 	}
 	switch {
+	case data == "pockets recv 0":
+		sample.Status = "timeout"
 	case strings.Contains(data, "disabled query"):
 		sample.Status = "query_disabled"
 	case strings.Contains(data, "no such host") || strings.Contains(data, "server misbehaving") || strings.Contains(data, "record not resolved") || strings.Contains(data, "lookup "):
