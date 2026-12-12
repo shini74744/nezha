@@ -17,10 +17,10 @@
 源码实现提交：custom-2026.10.08.4~1。
 发行源码提交：custom-2026.10.08.4；第二个提交仅调整 Windows 发布流水线与说明。
 
-- [首轮全平台 CI](https://github.com/shini74744/nezha/actions/runs/37761251675)、[发行提交全平台 CI](https://github.com/shini74744/nezha/actions/runs/37762061117) 均成功：Windows/Linux/macOS 普通测试与构建、Linux race/quality、Agent 压测及汇总门禁全部通过。没有跳过原先失败的密钥加密/重启测试。
+- [首轮全平台 CI](https://github.com/shini74744/DDnezha/actions/runs/37761251675)、[发行提交全平台 CI](https://github.com/shini74744/DDnezha/actions/runs/37762061117) 均成功：Windows/Linux/macOS 普通测试与构建、Linux race/quality、Agent 压测及汇总门禁全部通过。没有跳过原先失败的密钥加密/重启测试。
 - Windows 原生系统为 Windows Server 2025 x64（windows-2025-vs2026）；新增权限/旧 ACL 迁移/文件替换防护及既有终端相关回归连续 10 轮通过。原有并发快照专项也重复 10 轮通过。
 - 新增 deploymenttest 用真实面板可执行文件、隔离数据和中文/空格路径，验证初始化、登录、快捷命令加密保存及重启后解密、正常停止顺序、两次进程强制中断恢复、Agent 协议上报、SQLite 完整性、密钥字节保持不变。
-- [正式 Windows 包流水线](https://github.com/shini74744/nezha/actions/runs/37762064339) 使用 go_json、Go 1.26.8、CGO 构建并测试最终 EXE，额外检查两套内置前端可访问。PE 导入仅含 KERNEL32 和 Windows UCRT API，不依赖额外的 MinGW libgcc/libwinpthread DLL。
+- [正式 Windows 包流水线](https://github.com/shini74744/DDnezha/actions/runs/37762064339) 使用 go_json、Go 1.26.8、CGO 构建并测试最终 EXE，额外检查两套内置前端可访问。PE 导入仅含 KERNEL32 和 Windows UCRT API，不依赖额外的 MinGW libgcc/libwinpthread DLL。
 - 构建机普通、go_json、go_json race/shuffle 各 2313 项通过，完整 Agent 兼容回归 2774 项通过；各轮 2 项原有跳过、0 失败，33 个测试包通过。
 - go mod verify、go vet、源码/保留符号二进制调用漏洞扫描通过。仍有先前已说明的、未被导入的 OpenPGP 模块级公告；本轮没有关闭或忽略公告。
 - 正式 Linux 包额外通过真实 Agent 连续三次进程中断恢复、独立生命周期测试和 11 项管理脚本回归。
@@ -29,7 +29,7 @@
 
 ## 发布与部署
 
-[custom-2026.10.08.4](https://github.com/shini74744/nezha/releases/tag/custom-2026.10.08.4) 发布为 latest，标签指向 custom-2026.10.08.4；共 6 个正式资产，GitHub 资产摘要与本地 SHA-256 一致。临时输入归档从发布草稿移除，构建机及短期 Actions 工件保留副本。
+[custom-2026.10.08.4](https://github.com/shini74744/DDnezha/releases/tag/custom-2026.10.08.4) 发布为 latest，标签指向 custom-2026.10.08.4；共 6 个正式资产，GitHub 资产摘要与本地 SHA-256 一致。临时输入归档从发布草稿移除，构建机及短期 Actions 工件保留副本。
 
 - Linux 程序 SHA-256：37918df26cc371e180b864f37715088bc6e1a39f6a20d8cd865a085f7ec67e91。
 - Windows EXE SHA-256：e9d77451cb61e3b6ac93ee6eda6c47bf270f913eb400298261ca507ca2291420。

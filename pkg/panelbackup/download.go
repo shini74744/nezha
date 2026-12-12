@@ -117,7 +117,7 @@ func (m *Manager) OpenDownload(ctx context.Context, id uint64) (*Download, error
 			d.Close()
 			return nil, err
 		}
-		d.readme = []byte("DDnezha 增量备份恢复包\n\n此包包含按顺序恢复所需的全部备份，原有加密保持不变。\n请先解开外层 .tar 包到独立目录，再使用 DDnezha 恢复工具：\n\n  ddnezha-backup-restore -bundle ./bundle.json -output ./restored\n\n输出目录必须不存在。加密备份会提示输入备份密码。工具会校验每份文件，依次应用新增、修改和删除。\n请勿仅解压最后一个增量包，也不要覆盖正在运行的面板目录。\n\n工具和文档：https://github.com/shini74744/nezha/blob/main/docs/data-backup.md\n")
+		d.readme = []byte("DDnezha 增量备份恢复包\n\n此包包含按顺序恢复所需的全部备份，原有加密保持不变。\n请先解开外层 .tar 包到独立目录，再使用 DDnezha 恢复工具：\n\n  ddnezha-backup-restore -bundle ./bundle.json -output ./restored\n\n输出目录必须不存在。加密备份会提示输入备份密码。工具会校验每份文件，依次应用新增、修改和删除。\n请勿仅解压最后一个增量包，也不要覆盖正在运行的面板目录。\n\n工具和文档：https://github.com/shini74744/DDnezha/blob/main/docs/data-backup.md\n")
 		d.Size += tarSize(int64(len(d.bundle))) + tarSize(int64(len(d.readme)))
 	}
 	return d, nil

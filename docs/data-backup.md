@@ -56,7 +56,7 @@ SQLite 使用固定读取视图生成一致快照，持续写入不会让备份�
 
 ## 增量恢复工具
 
-从 [backup-v0.1.3 Release](https://github.com/shini74744/nezha/releases/tag/backup-v0.1.3) 下载匹配本地系统的 ddnezha-backup-restore，核对 SHA256SUMS。支持 Linux amd64/arm64/armv7、macOS amd64/arm64 和 Windows amd64/arm64。此工具只在本地恢复，不安装服务、不连接面板。
+从 [backup-v0.1.3 Release](https://github.com/shini74744/DDnezha/releases/tag/backup-v0.1.3) 下载匹配本地系统的 ddnezha-backup-restore，核对 SHA256SUMS。支持 Linux amd64/arm64/armv7、macOS amd64/arm64 和 Windows amd64/arm64。此工具只在本地恢复，不安装服务、不连接面板。
 
 先解开下载的外层 .tar 包到独立目录，再在该目录执行：
 

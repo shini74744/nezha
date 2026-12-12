@@ -21,7 +21,7 @@ import (
 )
 
 const ownedReleaseChannel = "DDnezha-agent-v1"
-const ownedAgentVersionURL = "https://raw.githubusercontent.com/shini74744/nezha/main/release/agent-version.txt"
+const ownedAgentVersionURL = "https://raw.githubusercontent.com/shini74744/DDnezha/main/release/agent-version.txt"
 const maxAgentArchiveBytes int64 = 64 << 20
 const maxAgentBinaryBytes uint64 = 128 << 20
 

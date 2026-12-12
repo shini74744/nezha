@@ -1,6 +1,6 @@
 # 默认前台与哆啦 A 梦主题
 
-本目录是 `shini74744/nezha` 的定制前台，基于 [hamster1963/nezha-dash-v2](https://github.com/hamster1963/nezha-dash-v2)；不是上游官方发布包。保留原作者归属与 [许可证](LICENSE)。本仓库定制功能的问题请向 [本仓库 Issues](https://github.com/shini74744/nezha/issues) 反馈。
+本目录是 `shini74744/DDnezha` 的定制前台，基于 [hamster1963/nezha-dash-v2](https://github.com/hamster1963/nezha-dash-v2)；不是上游官方发布包。保留原作者归属与 [许可证](LICENSE)。本仓库定制功能的问题请向 [本仓库 Issues](https://github.com/shini74744/DDnezha/issues) 反馈。
 
 默认主题与哆啦 A 梦共用数据、历史图表、登录状态和连接恢复逻辑，分别构建为 `dist` 与 `dist-doraemon`；两套主题的美化配置仍然独立。
 

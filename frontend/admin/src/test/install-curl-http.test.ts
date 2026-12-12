@@ -27,7 +27,7 @@ describe.skipIf(process.platform==="win32")("real curl -fL against an isolated l
    await writeFile(join(dir,"DDnezha-install.sh"),body);
    await writeFile(join(dir,"agent.sh"),"preserve unrelated installer");
    const command=generateCommand(os,{install_host:"fixture.invalid:443",tls:true} as ModelSetting,{agent_secret:"fixture-only"} as ModelProfile,"fixture-uuid")
-    .replace("https://raw.githubusercontent.com/shini74744/nezha/main/agent/scripts/install.sh","http://127.0.0.1:"+address.port+"/"+status);
+    .replace("https://raw.githubusercontent.com/shini74744/DDnezha/main/agent/scripts/install.sh","http://127.0.0.1:"+address.port+"/"+status);
    expect(command).toMatch(/^curl -fL http/);
    let code=0;
    try{await promisify(execFile)("sh",["-c",command],{cwd:dir,timeout:10000})}

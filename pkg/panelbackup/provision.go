@@ -98,5 +98,5 @@ if ! download_installer %s; then
 fi
 printf '%%s  %%s\n' %s "$task_script" | sha256sum -c -
 env DDNZ_BACKUP_USER=%s DDNZ_BACKUP_DIRECTORY=%s DDNZ_BACKUP_PUBLIC_KEY=%s DDNZ_BACKUP_PORT=%s sh "$task_script"
-DDNEZHA_BACKUP_INSTALL`, shellQuote("https://github.com/shini74744/nezha/releases/download/backup-"+ReceiverVersion+"/install.sh"), shellQuote("https://raw.githubusercontent.com/shini74744/nezha/backup-"+ReceiverVersion+"/backup/scripts/install.sh"), shellQuote(receiverInstallerSHA256), shellQuote(user), shellQuote(directory), shellQuote(publicKey), shellQuote(fmt.Sprint(port)))
+DDNEZHA_BACKUP_INSTALL`, shellQuote("https://github.com/shini74744/DDnezha/releases/download/backup-"+ReceiverVersion+"/install.sh"), shellQuote("https://raw.githubusercontent.com/shini74744/DDnezha/backup-"+ReceiverVersion+"/backup/scripts/install.sh"), shellQuote(receiverInstallerSHA256), shellQuote(user), shellQuote(directory), shellQuote(publicKey), shellQuote(fmt.Sprint(port)))
 }

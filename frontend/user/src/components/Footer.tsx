@@ -51,7 +51,7 @@ const networkSlot=nativeFooter.enabled && networkEnabled;
 						<section>
 							{t("footer.themeBy")}
 							<a
-								href={import.meta.env.VITE_THEME_VARIANT === "paper" ? "https://github.com/shini74744/nezha" : "https://github.com/hamster1963/nezha-dash"}
+								href={import.meta.env.VITE_THEME_VARIANT === "paper" ? "https://github.com/shini74744/DDnezha" : "https://github.com/hamster1963/nezha-dash"}
 								target="_blank"
 								rel="noopener"
 							>
@@ -59,7 +59,7 @@ const networkSlot=nativeFooter.enabled && networkEnabled;
 							</a>
 							{import.meta.env.VITE_GIT_HASH && (
 								<a
-									href={`${import.meta.env.VITE_THEME_VARIANT === "paper" ? "https://github.com/shini74744/nezha" : "https://github.com/hamster1963/nezha-dash-v1"}/commit/${import.meta.env.VITE_GIT_HASH}`}
+									href={`${import.meta.env.VITE_THEME_VARIANT === "paper" ? "https://github.com/shini74744/DDnezha" : "https://github.com/hamster1963/nezha-dash-v1"}/commit/${import.meta.env.VITE_GIT_HASH}`}
 									className="ml-1"
 								>
 									({import.meta.env.VITE_GIT_HASH})

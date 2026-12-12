@@ -75,7 +75,7 @@ trap 'exit 130' INT TERM HUP
 mkdir "$install_lock" 2>/dev/null || fail '已有接收端安装任务正在执行，请稍后重试'
 lock_owned=yes
 asset="ddnezha-backup-linux-$arch"
-base="https://github.com/shini74744/nezha/releases/download/backup-$version"
+base="https://github.com/shini74744/DDnezha/releases/download/backup-$version"
 download "$base/$asset" "$tmp/receiver"
 download "$base/SHA256SUMS" "$tmp/SHA256SUMS"
 checksum=$(awk -v name="$asset" '{gsub(/\r$/, ""); if ($2==name || $2=="*" name) print $1}' "$tmp/SHA256SUMS")

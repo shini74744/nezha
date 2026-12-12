@@ -41,7 +41,7 @@ Go 的 *-dist 嵌入同时保留默认、社区主题和新主题。
 视觉与 SVG 来源：https://github.com/dongbo501/minimalist-probe-doraemon-theme/tree/v1.2.0
 SVG 版权声明及 MIT 许可保留于本目录 LICENSE。
 上游归属：Copyright (c) 2025 Tony Liu；Copyright (c) 2026 dongbo501。
-哪吒适配：shini74744/nezha。监控数据逻辑沿用当前项目默认主题。
+哪吒适配：shini74744/DDnezha。监控数据逻辑沿用当前项目默认主题。
 非官方同人主题，与角色版权方无关。角色和道具名称权利归其权利人所有。
 
 新增五位伙伴头像是外部版权图片，不在 MIT 许可内；来源与权利说明见 assets/friends/NOTICE.md，公开分发前需核对使用授权。

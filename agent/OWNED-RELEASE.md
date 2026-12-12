@@ -2,13 +2,13 @@
 
 Based on nezhahq/agent v2.3.5 (agent-v1.0.1~2^2~14), under the original Apache-2.0 license.
 
-This distribution uses only **shini74744/nezha**, using the separate Agent channel for installation packages, automatic updates and dashboard-triggered upgrades.
+This distribution uses only **shini74744/DDnezha**, using the separate Agent channel for installation packages, automatic updates and dashboard-triggered upgrades.
 Legacy use_gitee_to_upgrade/use_atomgit_to_upgrade options are accepted for configuration compatibility but ignored for source selection.
 If GitHub is unavailable, the operation fails without an upstream fallback. A SHA256 asset is required for every update.
 
 - Linux/macOS/FreeBSD installer: scripts/install.sh
 - Windows installer: scripts/install.ps1
-- Binary assets: https://github.com/shini74744/nezha/releases
+- Binary assets: https://github.com/shini74744/DDnezha/releases
 - The dashboard supplies DDNZ_SERVER, DDNZ_CLIENT_SECRET, DDNZ_TLS and DDNZ_UUID as a matched, per-server credential pair.
 - Run installers with administrator/root privileges. POSIX requires curl, unzip and a SHA256 utility.
 - Installers preserve the existing config and UUID and keep a local backup before replacement.

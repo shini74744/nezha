@@ -33,7 +33,7 @@ func TestPublicAppearanceExamples(t *testing.T) {
 				if !strings.HasPrefix(v, "https://") && !strings.HasPrefix(v, "http://") {
 					return
 				}
-				if field == "poweredUrl" && v == "https://github.com/shini74744/nezha" {
+				if field == "poweredUrl" && v == "https://github.com/shini74744/DDnezha" {
 					return
 				}
 				u, err := url.Parse(v)

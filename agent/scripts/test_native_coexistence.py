@@ -35,8 +35,8 @@ a=sys.argv[1:];u=next(x for x in a if x.startswith('https:'));w=Path(os.environ[
 if '/cdn-cgi/trace' in u: print('h='+u.split('/')[2]+'\\nloc=US');sys.exit(0)
 out=a[a.index('-o')+1] if '-o' in a else a[a.index('-O')+1]
 v=(w/'selected-version').read_text().strip()
-if u=='https://raw.githubusercontent.com/shini74744/nezha/main/release/agent-version.txt': Path(out).write_text('v'+v+'\\n')
-elif u.startswith('https://github.com/shini74744/nezha/releases/download/agent-v'+v+'/DDnezha_'):
+if u=='https://raw.githubusercontent.com/shini74744/DDnezha/main/release/agent-version.txt': Path(out).write_text('v'+v+'\\n')
+elif u.startswith('https://github.com/shini74744/DDnezha/releases/download/agent-v'+v+'/DDnezha_'):
  shutil.copyfile(w/(v+'.sha256' if u.endswith('.sha256') else v+'.zip'),out)
 elif u=='https://github.com/nezhahq/agent/releases/latest/download/nezha-agent_'+os.environ['COEXIST_TARGET']+'.zip': shutil.copyfile(w/'official.zip',out)
 else: raise RuntimeError('Unexpected installer download: '+u)

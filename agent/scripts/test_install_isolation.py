@@ -49,7 +49,7 @@ elif action=='uninstall':
 import os,sys,shutil
 from pathlib import Path
 a=sys.argv;url=next(x for x in a if x.startswith('https:'));out=a[a.index('-o')+1]
-assert url.startswith('https://raw.githubusercontent.com/shini74744/nezha/') or url.startswith('https://github.com/shini74744/nezha/releases/download/agent-v1.0.2/DDnezha_'),url
+assert url.startswith('https://raw.githubusercontent.com/shini74744/DDnezha/') or url.startswith('https://github.com/shini74744/DDnezha/releases/download/agent-v1.0.2/DDnezha_'),url
 if url.endswith('agent-version.txt'):Path(out).write_text('v1.0.2\\n')
 else:shutil.copyfile(Path(os.environ['FIXTURE'])/('checksum' if url.endswith('.sha256') else 'package.zip'),out)
 """)

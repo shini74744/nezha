@@ -1,4 +1,4 @@
-# 哪吒监控 · 非官方二次开发版
+# DDnezha · 哪吒监控非官方二次开发版
 
 [美化源码与设置目录](appearance/README.md)
 
@@ -6,9 +6,9 @@
 > **非官方版本声明**
 >
 > 本仓库基于 [哪吒监控（Nezha Monitoring）](https://github.com/nezhahq/nezha) 及其开源前端进行二次开发，不是从零开发的原创项目，也不是 NezhaHQ 官方发布版本。
-> 上游项目及原作者不为本仓库的修改提供背书。功能、行为和更新节奏可能与官方版本不同；本仓库新增或修改功能的问题，请在 [本仓库 Issues](https://github.com/shini74744/nezha/issues) 反馈，不要直接向上游项目提交。
+> 上游项目及原作者不为本仓库的修改提供背书。功能、行为和更新节奏可能与官方版本不同；本仓库新增或修改功能的问题，请在 [本仓库 Issues](https://github.com/shini74744/DDnezha/issues) 反馈，不要直接向上游项目提交。
 
-二开维护者：[shini74744](https://github.com/shini74744) · 本仓库：[shini74744/nezha](https://github.com/shini74744/nezha)。
+二开维护者：[shini74744](https://github.com/shini74744) · 本仓库：[shini74744/DDnezha](https://github.com/shini74744/DDnezha)。
 
 ## 安装与管理
 
@@ -16,9 +16,11 @@
 
 **生命周期隔离**：Agent v1.0.2 使用独立 `DDnezha` 程序／服务、`/opt/DDnezha`（Windows 为 `C:\DDnezha`）和 `DDNZ_*` 变量。只隔离安装、升级和卸载，不改变通信协议；现有旧目录节点需要受控迁移。主面板入口为 `./nezha.sh`，Agent 入口为 `cd /opt/DDnezha && ./agent.sh uninstall`；v1.0.3 起自动保存 Agent 管理脚本，不覆盖当前目录的同名官方文件。详见 [DDnezha 隔离说明](docs/ddnezha-isolation.md)。
 
-Linux systemd 部署请使用[本仓库 Releases](https://github.com/shini74744/nezha/releases/latest) 和[面板管理说明](PANEL_MANAGEMENT.md)。`bash /opt/nezha/nezha.sh` 提供交互菜单，停止和重启显示实际停机阶段；更新只下载 `shini74744/nezha` 的校验安装包，不回退到官方版本。
+Linux systemd 部署请使用[本仓库 Releases](https://github.com/shini74744/DDnezha/releases/latest) 和[面板管理说明](PANEL_MANAGEMENT.md)。`bash /opt/nezha/nezha.sh` 提供交互菜单，停止和重启显示实际停机阶段；更新只下载 `shini74744/DDnezha` 的校验安装包，不回退到官方版本。
 
 ## 二开新增功能
+
+- **小火箭快捷操作**。电脑端在前台或后台向下滚动，看到小火箭后左键回顶，右键直达底部。手机操作保持原样。[查看使用说明](docs/appearance-settings.md#小火箭的鼠标操作)
 
 - 首页的 40 像素星图入口可查看节点之间的实时探测结果。管理员可按等级配置节点、批量连线和添加中转。[链路星图使用说明](docs/link-atlas.md)
 
@@ -109,7 +111,7 @@ GEOIP_DB=/path/to/country.mmdb VERSION=custom-$(git rev-parse --short HEAD) bash
 
 产物为 `dist/dashboard`。脚本会编译本仓库的管理后台、默认前台、哆啦 A 梦和纸间主题，保留原有社区主题，再嵌入后端。
 仅运行上游 `fetch-frontends.sh` 会下载上游界面；构建此二开版请使用上述 `build-custom.sh`。
-自有发布从 `v0.0.1` 开始使用 `v0.*` 标签，历史 `custom-*` 标签仍保留；安装和更新仅使用 `shini74744/nezha` 校验过的安装包，不使用上游仓库资产。Linux 安装、停机、重启、更新和故障恢复说明见 [面板管理与发布](PANEL_MANAGEMENT.md)。Windows x64 原生程序、密钥权限和运行方式见 [Windows 部署说明](docs/windows-deployment.md)，修复、全平台测试及上线证据见 [Windows 兼容验收记录](docs/windows-compatibility-regression-20261008.md)。
+自有发布从 `v0.0.1` 开始使用 `v0.*` 标签，历史 `custom-*` 标签仍保留；安装和更新仅使用 `shini74744/DDnezha` 校验过的安装包，不使用上游仓库资产。Linux 安装、停机、重启、更新和故障恢复说明见 [面板管理与发布](PANEL_MANAGEMENT.md)。Windows x64 原生程序、密钥权限和运行方式见 [Windows 部署说明](docs/windows-deployment.md)，修复、全平台测试及上线证据见 [Windows 兼容验收记录](docs/windows-compatibility-regression-20261008.md)。
 回程标签使用 NextTrace，仅检测节点回程路由，提供九个内置检测点、逐跳平均延迟、独立节点开关和后台检测策略；自动检测初始关闭。自动周期每天从北京时间零点起算，管理员重测无冷却、同节点任务合并避免冲突；时间卡片选择历史快照，支持两次已完成快照的线路、状态、最终延迟与逐跳对比，详情使用限高弹层。卡片显示最终目标平均延迟，逐跳显示常见网络类别标签。CN2/GIA 等综合判断及访客 IP 脱敏见 [线路判断说明](RETURN_ROUTE_CLASSIFICATION.md)。运行要求与安全边界见 [网络检测说明](NETWORK_INSIGHTS.md#return-route-nexttrace-only)。
 
 连通性内置 110 个站点使用小资源地址，服务器和访客本地检测先预热 2 次（不计入结果），再分别采样 5 次和 10 次取有效平均值；这是 HTTPS 请求响应耗时，不是 ICMP Ping。自定义检测地址保留，详见 [小资源检测说明](NETWORK_INSIGHTS.md#lightweight-connectivity-sampling-2026-10-09) 与 [验收记录](docs/connectivity-small-resources-20261009.md)。
@@ -129,7 +131,7 @@ v0.0.30 移植并适配周期流量、DDNS、会话退出、API 令牌、HTTP/2�
 
 v0.0.29 同步已部署的美化与图标设置、纸间主题、国旗地区库修复及连续变色进度条；内容对照和发布验证见 [版本核对说明](docs/release-parity-20261120.md)。
 
-当前功能集与正式安装包说明见 [更新记录](CHANGELOG.md)。Linux／Windows x64 二进制、管理脚本及 SHA-256 清单统一从 [自有 Releases](https://github.com/shini74744/nezha/releases) 获取。
+当前功能集与正式安装包说明见 [更新记录](CHANGELOG.md)。Linux／Windows x64 二进制、管理脚本及 SHA-256 清单统一从 [自有 Releases](https://github.com/shini74744/DDnezha/releases) 获取。
 
 ## 原项目与作者
 

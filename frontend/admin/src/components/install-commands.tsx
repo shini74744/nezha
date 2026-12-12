@@ -298,7 +298,7 @@ export const generateCommand = (
 
     if (!agent_secret) throw new Error(i18next.t("Results.AgentSecretRequired"))
 
-    const scriptBase = "https://raw.githubusercontent.com/shini74744/nezha/main/agent/scripts"
+    const scriptBase = "https://raw.githubusercontent.com/shini74744/DDnezha/main/agent/scripts"
     const values: Record<string, string> = {
         DDNZ_SERVER: install_host,
         DDNZ_TLS: String(tls || false),

@@ -31,11 +31,11 @@ $global:DDNZTestVersion = '1.0.3'
 function Invoke-WebRequest {
  param([Parameter(Position=0)][string]$Uri,[switch]$UseBasicParsing,[string]$OutFile,[int]$TimeoutSec)
  if ($Uri -eq 'https://api.github.com/repos/nezhahq/agent/releases') { return '[{"tag_name":"v2.3.5"}]' }
- if ($Uri -eq 'https://raw.githubusercontent.com/shini74744/nezha/main/release/agent-version.txt') { return [pscustomobject]@{Content=('v'+$global:DDNZTestVersion)} }
+ if ($Uri -eq 'https://raw.githubusercontent.com/shini74744/DDnezha/main/release/agent-version.txt') { return [pscustomobject]@{Content=('v'+$global:DDNZTestVersion)} }
  if ($Uri -eq 'https://github.com/nezhahq/agent/releases/download/v2.3.5/nezha-agent_windows_amd64.zip') {
   Copy-Item -LiteralPath $officialZIP -Destination $OutFile; return
  }
- $expected = 'https://github.com/shini74744/nezha/releases/download/agent-v'+$global:DDNZTestVersion+'/DDnezha_windows_amd64.zip'
+ $expected = 'https://github.com/shini74744/DDnezha/releases/download/agent-v'+$global:DDNZTestVersion+'/DDnezha_windows_amd64.zip'
  Assert ($Uri -ceq $expected -or $Uri -ceq ($expected+'.sha256')) "Unexpected download: $Uri"
  $zip = Join-Path $work ($global:DDNZTestVersion+'.zip')
  if ($Uri.EndsWith('.sha256')) { (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash | Set-Content -LiteralPath $OutFile -Encoding ascii }

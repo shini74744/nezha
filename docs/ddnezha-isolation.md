@@ -11,7 +11,7 @@ Agent v1.0.2 与配套主面板 v0.0.4 引入独立生命周期。版本以正�
 | 默认服务 | `DDnezha`（systemd 为 `DDnezha.service`） |
 | 多配置服务 | `DDnezha-配置路径哈希前七位` |
 | 安装参数 | `DDNZ_SERVER`、`DDNZ_CLIENT_SECRET`、`DDNZ_TLS`、`DDNZ_UUID` |
-| 下载资产 | `DDnezha_系统_架构.zip`，只从 `shini74744/nezha` |
+| 下载资产 | `DDnezha_系统_架构.zip`，只从 `shini74744/DDnezha` |
 | POSIX Agent 管理脚本 | `/opt/DDnezha/agent.sh`（`./agent.sh uninstall`） |
 | Windows Agent 管理脚本 | `C:\DDnezha\agent.ps1` |
 | 主面板管理脚本 | `/opt/nezha/nezha.sh`（`./nezha.sh` 菜单） |

@@ -14,7 +14,7 @@
 原失败发生在每轮 118 个节点并发、每节点连续写 5 个样本的隔离 SQLite 测试；报错是单次写入的 `context deadline exceeded`。整轮耗时与单次写入的 5 秒期限不是同一个指标。
 
 - 原提交 `ae537db` 重跑，以及 `5b49594`、`db639b1` 各 10 轮 Windows 测试均未再次超时；早期通过不能排除偶发问题。Linux 原实现连续 10 轮通过，每轮约 1.49–1.64 秒；Windows 早期每轮约 9.73–11.58 秒。
-- 发布前，提交 `253c3bc` 的 [Windows 复测](https://github.com/shini74744/nezha/actions/runs/37743584890) **再次失败**：节点 94 的第 0 个样本 `context deadline exceeded`，该轮总时长 15.21 秒。随即暂停发布，生产仍运行旧版。
+- 发布前，提交 `253c3bc` 的 [Windows 复测](https://github.com/shini74744/DDnezha/actions/runs/37743584890) **再次失败**：节点 94 的第 0 个样本 `context deadline exceeded`，该轮总时长 15.21 秒。随即暂停发布，生产仍运行旧版。
 - 原实现每条上报分别提交一次 SQLite 事务，5 秒期限包含排队时间。118 个节点突发上报产生大量串行磁盘提交，正常排队已接近期限；存储/调度抖动可使队尾超时。不能从 CI 日志断言某种硬件或杀毒软件是唯一诱因。
 - 修复提交 `custom-2026.10.08.2~1` 将同一数据库已排队的上报合并为最多 128 条的小批次提交，不等待凑批，不改变原 5 秒期限；每条调用仍等事务提交或回滚后才返回，因此不会提前释放停机排空或节点身份保护。
 - 单条报告使用保存点隔离，快照与该报告的流量计数同时成功或回滚；整批提交失败时所有报告均返回失败。保留过期拒绝、旧身份拒绝、每秒合并及一分钟保留规则。无任务时写入 worker 自动退出。
@@ -26,7 +26,7 @@
 
 图片依赖升级阶段（尚未增加本轮后续用例）Linux 普通、`go_json`、`go_json -race -shuffle=on` 各 2281 项测试/子测试通过，每轮另有 2 项跳过。后续生产写入变更需要重新完整验收，最终结果列在文末，不能沿用前一阶段的通过结论。
 
-批量提交修复提交的 [GitHub 检查](https://github.com/shini74744/nezha/actions/runs/37746927841)：Linux、macOS 普通测试/构建、Linux race/quality、真实 Agent 压测通过。Windows 普通并发与固定 50ms 慢提交场景各 10 轮通过，每轮严格核对 590 条记录；普通并发写入阶段约 0.274–0.523 秒，慢提交约 0.786–0.954 秒、每轮 10 次提交。Windows 完整普通测试仅 `TestTerminalCommandEncryptionAndKey` Unix 文件权限断言失败；该问题按用户要求暂缓，必需检查汇总仍保持失败，未绕过门禁。[CodeQL 工作流](https://github.com/shini74744/nezha/actions/runs/37746927754) 执行成功，不等于历史通知 SSRF 告警已关闭。
+批量提交修复提交的 [GitHub 检查](https://github.com/shini74744/DDnezha/actions/runs/37746927841)：Linux、macOS 普通测试/构建、Linux race/quality、真实 Agent 压测通过。Windows 普通并发与固定 50ms 慢提交场景各 10 轮通过，每轮严格核对 590 条记录；普通并发写入阶段约 0.274–0.523 秒，慢提交约 0.786–0.954 秒、每轮 10 次提交。Windows 完整普通测试仅 `TestTerminalCommandEncryptionAndKey` Unix 文件权限断言失败；该问题按用户要求暂缓，必需检查汇总仍保持失败，未绕过门禁。[CodeQL 工作流](https://github.com/shini74744/DDnezha/actions/runs/37746927754) 执行成功，不等于历史通知 SSRF 告警已关闭。
 
 发布按用户确定的 Linux 阿里部署范围验收。本次不修改通知 SSRF 告警或 Windows 密钥兼容行为。
 
@@ -65,7 +65,7 @@
 
 - 生产批量写入修复后，构建机 Linux 普通、生产标签、race/shuffle 三轮完整测试分别为 2291 项测试/子测试通过、2 项跳过；均为 32 个包通过、8 个无测试/跳过包，没有把跳过计入通过。
 - 最后一次仅修正重连测试观察器后，定向回执 race 用例及真实重连场景各连续 3 次通过；重新完整 Agent 兼容性回归为 **2755 项通过、2 项跳过，0 失败**，包含资源计数、文件传输与真实面板/Agent 重启。
-- 最终代码 `custom-2026.10.08.2` 的 [CI](https://github.com/shini74744/nezha/actions/runs/37748976573) 重新通过 Linux 普通、race/quality、真实 Agent 压测和 macOS 普通测试/构建；Windows 两种快照场景各 10 轮再次通过，普通测试仍仅有暂缓的终端密钥权限断言失败。必需检查汇总维持失败，没有禁用或绕过断言。[CodeQL](https://github.com/shini74744/nezha/actions/runs/37748976522) 执行成功。
+- 最终代码 `custom-2026.10.08.2` 的 [CI](https://github.com/shini74744/DDnezha/actions/runs/37748976573) 重新通过 Linux 普通、race/quality、真实 Agent 压测和 macOS 普通测试/构建；Windows 两种快照场景各 10 轮再次通过，普通测试仍仅有暂缓的终端密钥权限断言失败。必需检查汇总维持失败，没有禁用或绕过断言。[CodeQL](https://github.com/shini74744/DDnezha/actions/runs/37748976522) 执行成功。
 - 生产包在隔离数据目录连续 3 次 SIGKILL 后重启：SQLite 完整性均为 ok，原节点保留，新上报继续写入；随后正常退出为 0，六段停机日志顺序正确。此为进程中断测试，不冒充物理断电实验。
 - 实际 systemd 隔离服务的启动/重启/停止均通过，管理脚本显示真实阶段；异常退出自动重启，明确执行停止后保持停止。11 项离线管理脚本测试、Shell 语法、go vet、模块完整性校验均通过。
 - 最终生产入口源码漏洞扫描退出 0，无受影响调用或导入包；裁剪符号二进制扫描仍为上述 3 条既有模块级公告，退出 3，如实保留。
@@ -73,7 +73,7 @@
 
 ## 发布与阿里部署结果
 
-[自有 Release custom-2026.10.08.2](https://github.com/shini74744/nezha/releases/tag/custom-2026.10.08.2) 已发布并作为 latest，标签固定到 `custom-2026.10.08.2`。5 个资产均上传完成，正式程序 SHA-256 为 `a3d49358f1465e5e050df94245e516683e8c53950173b08ad97f094f5d6c5652`。
+[自有 Release custom-2026.10.08.2](https://github.com/shini74744/DDnezha/releases/tag/custom-2026.10.08.2) 已发布并作为 latest，标签固定到 `custom-2026.10.08.2`。5 个资产均上传完成，正式程序 SHA-256 为 `a3d49358f1465e5e050df94245e516683e8c53950173b08ad97f094f5d6c5652`。
 
 管理脚本更新成功。实际停机时完成停止接收上报、排空队列、落盘、关闭、退出和重启，原有业务数据库保留。
 

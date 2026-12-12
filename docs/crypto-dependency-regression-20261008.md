@@ -55,7 +55,7 @@
 
 ## 发布与阿里部署
 
-[自有 Release custom-2026.10.08.3](https://github.com/shini74744/nezha/releases/tag/custom-2026.10.08.3) 已发布为 latest，标签指向 `custom-2026.10.08.3`。5 个发布资产均上传完成，GitHub 返回的资产校验值与构建产物一致。
+[自有 Release custom-2026.10.08.3](https://github.com/shini74744/DDnezha/releases/tag/custom-2026.10.08.3) 已发布为 latest，标签指向 `custom-2026.10.08.3`。5 个发布资产均上传完成，GitHub 返回的资产校验值与构建产物一致。
 
 使用面板管理脚本完成更新，退出码为 0。已核对停止接收新上报、排空队列、落盘、关闭和重新启动的顺序。
 
@@ -68,4 +68,4 @@
 - 上线观察窗口内未发现快照写入失败、数据库锁定、缺表、panic 或停机未完成标记；不将有限观察宣称为未来永无故障。
 - 1440px 电脑与 390px 触控手机的只读页面检查通过：详情、连通性、BGP、流媒体接口 200，标签和 BGP 历史快照切换保持 scrollY=180，没有横向溢出或页面脚本错误；IPv4-only 节点不显示 IPv6，未发起管理写请求。
 
-发布源码提交 `dec3de8` 的 [GitHub Actions](https://github.com/shini74744/nezha/actions/runs/37756649401) 已完成：Ubuntu 普通测试与构建、macOS 普通测试与构建、Linux race/quality、Linux Agent 压测均成功。Windows 仍因原有 `TestTerminalCommandEncryptionAndKey` 的 Unix 密钥权限断言失败，汇总门禁因此失败；新增依赖检查没有失败。该问题按此前要求暂缓，不称为全平台 CI 全绿。[CodeQL 工作流](https://github.com/shini74744/nezha/actions/runs/37756649256) 执行成功，不表示修改或关闭既有告警。后续提交只更新本验收文档，未改变发布源码。
+发布源码提交 `dec3de8` 的 [GitHub Actions](https://github.com/shini74744/DDnezha/actions/runs/37756649401) 已完成：Ubuntu 普通测试与构建、macOS 普通测试与构建、Linux race/quality、Linux Agent 压测均成功。Windows 仍因原有 `TestTerminalCommandEncryptionAndKey` 的 Unix 密钥权限断言失败，汇总门禁因此失败；新增依赖检查没有失败。该问题按此前要求暂缓，不称为全平台 CI 全绿。[CodeQL 工作流](https://github.com/shini74744/DDnezha/actions/runs/37756649256) 执行成功，不表示修改或关闭既有告警。后续提交只更新本验收文档，未改变发布源码。

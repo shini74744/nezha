@@ -1,5 +1,5 @@
 [Unit]
-Description=Nezha Dashboard (shini74744/nezha)
+Description=Nezha Dashboard (shini74744/DDnezha)
 Wants=network-online.target
 After=network-online.target
 StartLimitIntervalSec=0

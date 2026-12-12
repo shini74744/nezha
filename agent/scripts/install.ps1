@@ -1,6 +1,6 @@
 ﻿param([ValidateSet('install','uninstall')][string]$Action = 'install')
 # DDnezha-owned-agent-installer-v1
-# shini74744/nezha only. Run in an elevated PowerShell window.
+# shini74744/DDnezha only. Run in an elevated PowerShell window.
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -68,7 +68,7 @@ if (-not $PSCommandPath -or -not (Test-Path -LiteralPath $PSCommandPath -PathTyp
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('DDnezha-install-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmp | Out-Null
 $asset = "DDnezha_windows_$arch.zip"
-$versionURL = 'https://raw.githubusercontent.com/shini74744/nezha/main/release/agent-version.txt'
+$versionURL = 'https://raw.githubusercontent.com/shini74744/DDnezha/main/release/agent-version.txt'
 $archive = Join-Path $tmp $asset
 $checksum = Join-Path $tmp 'checksum'
 $extracted = Join-Path $tmp 'unzipped'
@@ -77,7 +77,7 @@ $changed = $false
 try {
     $version = (Invoke-WebRequest -UseBasicParsing $versionURL).Content.Trim()
     if ($version -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') { throw 'Invalid Agent channel version.' }
-    $base = "https://github.com/shini74744/nezha/releases/download/agent-$version"
+    $base = "https://github.com/shini74744/DDnezha/releases/download/agent-$version"
     Invoke-WebRequest -UseBasicParsing "$base/$asset.sha256" -OutFile $checksum
     Write-Host '校验文件下载成功' -ForegroundColor Green
     Invoke-WebRequest -UseBasicParsing "$base/$asset" -OutFile $archive
@@ -124,7 +124,7 @@ try {
     }
     Write-Host "管理脚本：$installer；卸载：在 C:\DDnezha 中运行 .\agent.ps1 uninstall"
     # service install already starts the service (SCM/launchd/systemd).
-    Write-Host "Installed from shini74744/nezha. Backup: $backup"
+    Write-Host "Installed from shini74744/DDnezha. Backup: $backup"
 } catch {
     if ($changed -and $backup -and (Test-Path -LiteralPath (Join-Path $backup 'DDnezha.exe'))) {
         Copy-Item -LiteralPath (Join-Path $backup 'DDnezha.exe') -Destination $binary -Force

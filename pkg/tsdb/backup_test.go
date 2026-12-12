@@ -51,6 +51,9 @@ func TestOnlineBackupRestoresHistoryAndKeepsIngestionEnabled(t *testing.T) {
 	entries, err := os.ReadDir(filepath.Join(config.DataPath, "snapshots"))
 	require.NoError(t, err)
 	require.Empty(t, entries)
+	// Opening the restored store reconfigures process-wide VictoriaMetrics
+	// settings. Stop the live store's flushers after verifying ingestion.
+	require.NoError(t, db.Close())
 	restored := t.TempDir()
 	gz, err := gzip.NewReader(bytes.NewReader(archive.Bytes()))
 	require.NoError(t, err)

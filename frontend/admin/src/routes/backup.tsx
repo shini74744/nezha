@@ -270,7 +270,7 @@ export default function BackupPage(){
    </div></details>
    <details name="backup-help-sections" className="min-w-0 rounded-lg border bg-background/30"><summary className="cursor-pointer rounded-lg px-3 py-3 font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">解密与恢复</summary><div className="space-y-3 px-3 pb-3 text-muted-foreground">
    <p>每个备份包旁都有 .sha256 校验文件。恢复前先核对校验值，再解压到独立目录；包内 data 包含数据库、配置、密钥、上传文件和历史监控数据，manifest.json 列出各文件校验值。</p>
-   <p>增量备份请点击“下载完整恢复包”，解开外层 .tar 后使用 <a href="https://github.com/shini74744/nezha/releases" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">DDnezha 恢复工具</a>：<code className="mt-2 block break-words rounded border bg-background/60 p-3 text-foreground">ddnezha-backup-restore -bundle ./bundle.json -output ./restored</code>输出目录须不存在；工具会校验整条备份链并恢复新增、修改和删除。</p>
+   <p>增量备份请点击“下载完整恢复包”，解开外层 .tar 后使用 <a href="https://github.com/shini74744/DDnezha/releases" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">DDnezha 恢复工具</a>：<code className="mt-2 block break-words rounded border bg-background/60 p-3 text-foreground">ddnezha-backup-restore -bundle ./bundle.json -output ./restored</code>输出目录须不存在；工具会校验整条备份链并恢复新增、修改和删除。</p>
    <p>加密备份以 .tar.gz.age 结尾，需要恢复时先解密；未加密的 .tar.gz 文件可直接解压。</p>
    <p>在备份文件所在目录执行。下面的文件名只是示例：将“实际备份文件名.tar.gz.age”替换为你的备份文件名，也可以填写完整路径；-o 后的“解密后的备份.tar.gz”是输出文件名，可自行指定，请使用尚不存在的文件名。</p>
    <code className="block min-w-0 whitespace-pre-wrap break-words rounded border bg-background/60 p-3 text-foreground">age --decrypt -o "解密后的备份.tar.gz" "实际备份文件名.tar.gz.age"</code>

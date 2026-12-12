@@ -36,7 +36,7 @@ class InstallerTest(unittest.TestCase):
             mockbin = base / "bin"
             mockbin.mkdir()
             curl = mockbin / "curl"
-            curl.write_text('#!/usr/bin/env python3\nimport os,sys,shutil\na=sys.argv; u=next(x for x in a if x.startswith("https:")); assert u=="https://raw.githubusercontent.com/shini74744/nezha/main/release/agent-version.txt" or u.startswith("https://github.com/shini74744/nezha/releases/download/agent-v1.0.1/DDnezha_"); assert "nezhahq" not in u\nif os.environ["FAIL_DOWNLOAD"]=="1": sys.exit(22)\nif u.endswith("/agent-version.txt"): open(a[a.index("-o")+1],"w").write(os.environ["POINTER"]+"\\n"); sys.exit(0)\nshutil.copyfile(os.environ["FIXTURE"]+(".sha256" if u.endswith(".sha256") else ".zip"),a[a.index("-o")+1])\n')
+            curl.write_text('#!/usr/bin/env python3\nimport os,sys,shutil\na=sys.argv; u=next(x for x in a if x.startswith("https:")); assert u=="https://raw.githubusercontent.com/shini74744/DDnezha/main/release/agent-version.txt" or u.startswith("https://github.com/shini74744/DDnezha/releases/download/agent-v1.0.1/DDnezha_"); assert "nezhahq" not in u\nif os.environ["FAIL_DOWNLOAD"]=="1": sys.exit(22)\nif u.endswith("/agent-version.txt"): open(a[a.index("-o")+1],"w").write(os.environ["POINTER"]+"\\n"); sys.exit(0)\nshutil.copyfile(os.environ["FIXTURE"]+(".sha256" if u.endswith(".sha256") else ".zip"),a[a.index("-o")+1])\n')
             curl.chmod(0o755)
             script = base / "install.sh"
             source = (ROOT / "scripts/install.sh").read_text()

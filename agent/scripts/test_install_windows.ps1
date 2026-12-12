@@ -44,10 +44,10 @@ func main() {
     $source | Set-Content -LiteralPath $scriptUnderTest -Encoding utf8
     function Invoke-WebRequest {
         param([Parameter(Position=0)][string]$Uri, [switch]$UseBasicParsing, [string]$OutFile)
-        if ($Uri -ceq 'https://raw.githubusercontent.com/shini74744/nezha/main/release/agent-version.txt') {
+        if ($Uri -ceq 'https://raw.githubusercontent.com/shini74744/DDnezha/main/release/agent-version.txt') {
             return [pscustomobject]@{Content=$env:INSTALLER_POINTER}
         }
-        $expected = "https://github.com/shini74744/nezha/releases/download/agent-$env:INSTALLER_POINTER/DDnezha_windows_amd64.zip"
+        $expected = "https://github.com/shini74744/DDnezha/releases/download/agent-$env:INSTALLER_POINTER/DDnezha_windows_amd64.zip"
         Assert ($Uri -ceq $expected -or $Uri -ceq "$expected.sha256") 'Installer requested a wrong repository/component'
         if ($env:INSTALLER_CASE -eq 'download') { throw 'fixture HTTP failure' }
         if ($Uri.EndsWith('.sha256')) { [IO.File]::WriteAllText($OutFile, $env:INSTALLER_CHECKSUM, [Text.Encoding]::ASCII) }

@@ -1,8 +1,12 @@
 # 统一仓库：主面板与 Agent
 
-从主面板 **v0.0.3**、Agent **v1.0.1** 起，源码、文档、安装脚本和二进制统一维护于 [shini74744/nezha](https://github.com/shini74744/nezha)。
+从主面板 **v0.0.3**、Agent **v1.0.1** 起，源码、文档、安装脚本和二进制统一维护于 [shini74744/DDnezha](https://github.com/shini74744/DDnezha)。
 
 旧 [shini74744/agent](https://github.com/shini74744/agent) 仓库保留源码历史和原发行版，不删除、不继续发布，也不作为新版本的备用下载源。新程序遇到下载失败会明确失败，不回退旧仓库或上游。
+
+## 仓库更名
+
+面板 v0.0.45 起使用 [shini74744/DDnezha](https://github.com/shini74744/DDnezha)。已有安装保留原目录和服务名，无需迁移数据库或重新注册 Agent。自行克隆源码的用户可在项目目录执行 `git remote set-url origin https://github.com/shini74744/DDnezha.git` 更新远程地址。
 
 ## 两个程序、独立版本
 

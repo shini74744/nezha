@@ -13,7 +13,7 @@ describe("owned Agent install commands", () => {
     it.each([1, 2, 3])("uses only the owned installer for OS %s", (os) => {
         const command = generateCommand(os, settings, profile, "uuid-test")
         expect(command).toContain(
-            "https://raw.githubusercontent.com/shini74744/nezha/main/agent/scripts/install.",
+            "https://raw.githubusercontent.com/shini74744/DDnezha/main/agent/scripts/install.",
         )
         expect(command).not.toMatch(/nezhahq|naibahq|gitee|atomgit|jsdelivr/)
         expect(command).toContain("DDNZ_UUID")
@@ -21,7 +21,7 @@ describe("owned Agent install commands", () => {
     it.each([1, 2])("uses the short download-and-run form for OS %s", (os) => {
         const command = generateCommand(os, settings, profile, "uuid-test")
         expect(command).toBe(
-            "curl -fL https://raw.githubusercontent.com/shini74744/nezha/main/agent/scripts/install.sh -o DDnezha-install.sh && env " +
+            "curl -fL https://raw.githubusercontent.com/shini74744/DDnezha/main/agent/scripts/install.sh -o DDnezha-install.sh && env " +
             "DDNZ_SERVER='panel.example:443' DDNZ_TLS='true' DDNZ_CLIENT_SECRET='secret with '\\''quotes'\\'' $() ` text' DDNZ_UUID='uuid-test' sh DDnezha-install.sh",
         )
         expect(command).not.toMatch(/mktemp|ddnz_tmp|umask|trap|chmod|rm -f|curl.*\|/)
@@ -114,7 +114,7 @@ describe("generated installation command execution boundaries", () => {
         try {
             const fixture = join(dir, "fixture.ps1")
             writeFileSync(fixture, '[ordered]@{server=$env:DDNZ_SERVER;secret=$env:DDNZ_CLIENT_SECRET;uuid=$env:DDNZ_UUID;tls=$env:DDNZ_TLS} | ConvertTo-Json -Compress\n')
-            const stub = 'function Invoke-WebRequest {param([Parameter(Position=0)][string]$Uri,[switch]$UseBasicParsing,[string]$OutFile); if ($Uri -cne "https://raw.githubusercontent.com/shini74744/nezha/main/agent/scripts/install.ps1") {throw "unexpected installer URL"}; Copy-Item -LiteralPath $env:MOCK_INSTALL -Destination $OutFile}; '
+            const stub = 'function Invoke-WebRequest {param([Parameter(Position=0)][string]$Uri,[switch]$UseBasicParsing,[string]$OutFile); if ($Uri -cne "https://raw.githubusercontent.com/shini74744/DDnezha/main/agent/scripts/install.ps1") {throw "unexpected installer URL"}; Copy-Item -LiteralPath $env:MOCK_INSTALL -Destination $OutFile}; '
             const result = execFileSync("powershell.exe", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", stub + generateCommand(3, settings, profile, "uuid-test")], {
                 cwd: dir, env: {...process.env, MOCK_INSTALL: fixture}, encoding: "utf8",
             })
