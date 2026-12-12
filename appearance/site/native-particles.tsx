@@ -1,4 +1,5 @@
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { handleRocketContextMenu, isDesktopMouse } from "../shared/rocket-scroll";
 import type { Feature } from "./config";
 import { useAppearance } from "./context";
 import { isTouchDevice, useMedia, usePastScrollThreshold } from "./native-hooks";
@@ -232,14 +233,17 @@ function BackToTop({ atlas }: { atlas: boolean }) {
 			className="nz-native-back-top"
 			aria-label="返回顶部"
 			hidden={!visible}
-			onClick={() =>
+			onContextMenu={handleRocketContextMenu}
+			onClick={(event) => {
+				// Hiding the focused rocket mid-scroll can interrupt smooth scrolling.
+				if (event.detail > 0 && isDesktopMouse(event)) event.currentTarget.blur();
 				window.scrollTo({
 					top: 0,
 					behavior: atlas || matchMedia("(prefers-reduced-motion: reduce)").matches
 						? "instant"
 						: "smooth",
-				})
-			}
+				});
+			}}
 		>
 			🚀
 		</button>

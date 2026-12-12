@@ -1,4 +1,5 @@
 import "./dashboard-appearance.css";
+import { handleRocketContextMenu } from "@appearance/shared/rocket-scroll";
 import {createContext,useContext,useEffect,useMemo,useRef,useState,type ReactNode,type CSSProperties} from "react";
 import {normalizeDashboard,dashboardDefaults,type DashboardAppearance,type DashboardFeature} from "@appearance/admin/settings/dashboard-appearance";
 const Context=createContext<DashboardAppearance>(dashboardDefaults());
@@ -103,6 +104,8 @@ function DashboardDecorations(){
  return <>
   <style data-nz-dashboard-style>{dashboardCSS(config)}</style>
   {f.enabled&&particles.map(p=><span key={p.id} aria-hidden className={p.word?"nz-dashboard-word":"nz-dashboard-shatter"} style={{left:p.x,top:p.y,color:p.color,"--nz-dx":p.dx+"px","--nz-dy":p.dy+"px","--nz-angle":p.angle+"deg"} as CSSProperties} onAnimationEnd={()=>setParticles(old=>old.filter(x=>x.id!==p.id))}>{p.word}</span>)}
-  {f.enabled&&f.backToTop&&<button id="nz-dashboard-back-top" type="button" aria-label="返回顶部" title="返回顶部" className={showTop?"nz-show":""} style={{right:f.backToTopRight,bottom:f.backToTopBottom,backdropFilter:"blur("+config.features.appearance.blur+")",WebkitBackdropFilter:"blur("+config.features.appearance.blur+")"}} onClick={()=>{const behavior=matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";window.scrollTo({top:0,behavior});scrollables().forEach(el=>el.scrollTo({top:0,behavior}))}}>{f.backToTopIcon||"🚀"}</button>}
+  {f.enabled&&f.backToTop&&<button id="nz-dashboard-back-top" type="button" aria-label="返回顶部" title="返回顶部" className={showTop?"nz-show":""} style={{right:f.backToTopRight,bottom:f.backToTopBottom,backdropFilter:"blur("+config.features.appearance.blur+")",WebkitBackdropFilter:"blur("+config.features.appearance.blur+")"}}
+   onContextMenu={(event) => handleRocketContextMenu(event, scrollables)}
+   onClick={()=>{const behavior=matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";window.scrollTo({top:0,behavior});scrollables().forEach(el=>el.scrollTo({top:0,behavior}))}}>{f.backToTopIcon||"🚀"}</button>}
  </>;
 }

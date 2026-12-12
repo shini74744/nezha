@@ -10,7 +10,9 @@ private deployment fixtures and local TLS certificates are intentionally exclude
 - Full custom binary: see the root README and `script/build-custom.sh`.
 - User dev server uses HTTP unless both local `.cert/key.pem` and `.cert/cert.pem` exist.
 
-## Dashboard overview (v0.0.44)
+## Dashboard overview (v0.0.45)
+
+On desktop, left-click the rocket to return to the top or right-click it to jump to the bottom. This works on the default and Paper themes and in the admin dashboard. Touch controls are unchanged.
 
 The server count card opens the link atlas from a 40 px icon on desktop and mobile. The canvas and link list support inspecting individual hops and relay paths. [配置与延迟读数](../docs/link-atlas.md)
 
